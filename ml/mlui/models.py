@@ -36,12 +36,10 @@ from mlui.common import (  # noqa: F401
     delete_gen,
     describe_match,
     digest_box,
-    FAV_COLUMN,
     dump_column_config,
     fav_button,
-    fav_column_config,
     fav_dim,
-    fav_mark,
+    fav_names,
     filter_bar,
     folder_line,
     grid,
@@ -549,13 +547,14 @@ def models_list():
     places, kinds, players, rules, fav = filter_bar("mf", [(t("mlist.place"), ["git", "local"], "mf-place", None), (t("mlist.kind"), ["LightGBM", "MLP"], "mf-kind", None),
                                                            (t("mlist.players"), ["3", "4"], "mf-players", lambda n: t("match.players_n", n=n)),
                                                            (t("mlist.rules"), rules_opts, "mf-rules", None), fav_dim("mf-fav")])
-    table.insert(0, FAV_COLUMN, fav_mark("models", paths))
+    starred = favorites.names("models")
+    table[col("model")] = fav_names("models", paths)   # a starred model shows "★ " before its name
     keep = (table[col("place")].isin(places or ["git", "local"]) & table[col("kind")].isin(kinds or ["LightGBM", "MLP"])
             & table[col("players")].isin(players or ["3", "4"]))
     if rules:  # models without metadata have no rules version: they only show while no rules filter is selected
         keep &= table[col("rules")].isin(rules)
     if fav:
-        keep &= table[FAV_COLUMN] == "★"
+        keep &= pd.Series([os.path.basename(p) in starred for p in paths], index=table.index)
     shown = table[keep]
     shown_paths = [p for p, k in zip(paths, keep) if k]
     if shown.empty:
@@ -563,7 +562,6 @@ def models_list():
         return []
     centred = {c: st.column_config.TextColumn(c, alignment="center") for c in (col("players"), col("feature"), col("rules"), col("r2"), col("ce"), col("matches"), col("best"))
                if c in shown}
-    centred.update(fav_column_config())
     # a selection is by row number: the filters and the deletion counter are part of the key
     picked = grid(shown, hide_index=True, width="stretch", column_config=centred, on_select="rerun", selection_mode="multi-row",
                   key=f"models-list-{delete_gen()}-{'.'.join(places or [])}-{'.'.join(kinds or [])}-{'.'.join(players or [])}-{'.'.join(rules or [])}-{'.'.join(fav or [])}")
