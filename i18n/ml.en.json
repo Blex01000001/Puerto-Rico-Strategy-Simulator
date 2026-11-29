@@ -192,7 +192,7 @@
   "mlist.col.r2": "R²",
   "mlist.col.ce": "Cross-entropy",
   "mlist.col.matches": "Matches",
-  "mlist.col.best": "Win rate vs original MCTS (longest match)",
+  "mlist.col.best": "Original MCTS win rate",
   "mlist.col.hash": "hash",
   "mlist.col.note": "Note",
   "mlist.no_meta": "No .meta.json",
