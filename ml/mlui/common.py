@@ -342,22 +342,16 @@ def filter_bar(key, dims):
     return out
 
 
-FAV_COLUMN = "★"
-
-
 def fav_dim(wkey):
     """A filter_bar dimension: All | ★ favorites (the starred files; stars are set on the management pages, favorites.py)."""
     return (t("fav.label"), ["fav"], wkey, lambda o: t("fav.only"))
 
 
-def fav_mark(kind, names):
-    """The ★ column of a table: "★" for a starred file name (or path), "" otherwise."""
+def fav_names(kind, files, shown=None):
+    """The file names for a table's name column, "★ " in front of the starred ones (no column of its own: a star column took too much width).
+    `files` are names or paths; `shown` = the texts to show instead of the base names (same length), when the table shows something else."""
     starred = favorites.names(kind)
-    return ["★" if os.path.basename(str(n)) in starred else "" for n in names]
-
-
-def fav_column_config():
-    return {FAV_COLUMN: st.column_config.TextColumn(FAV_COLUMN, width="small", alignment="center", help=t("fav.label"))}
+    return [("★ " if os.path.basename(str(f)) in starred else "") + (shown[i] if shown else os.path.basename(str(f))) for i, f in enumerate(files)]
 
 
 def _set_favorites(kind, files, flag):

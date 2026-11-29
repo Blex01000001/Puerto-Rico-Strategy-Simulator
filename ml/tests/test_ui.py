@@ -674,7 +674,7 @@ def test_pipeline_training_data_is_chosen_from_a_filterable_table(results, no_sp
     assert at.session_state["pld-data"] == ["new:0"]                              # the pipeline's own data starts chosen
     assert any(p.key == "pld-tf-kind" for p in at.get("button_group"))                   # quick filters like the training page
     # the same columns, in the same order, as the training page's data table (after the kind of data)
-    assert list(at.dataframe[0].value.columns) == ["★", "資料", "檔案", "人數", "局數", "列數", "抽樣率", "特徵版本", "大小 MB", "策略", "規則版本", "引擎 commit", "hash"]
+    assert list(at.dataframe[0].value.columns) == ["資料", "檔案", "人數", "局數", "列數", "抽樣率", "特徵版本", "大小 MB", "策略", "規則版本", "引擎 commit", "hash"]
     key = next(k for k in at.session_state.to_dict() if str(k).startswith("pld-dtable-"))
     at.session_state[key] = {"selection": {"rows": [], "columns": []}}             # unticking the row (the user's click)
     at.run()
@@ -851,7 +851,7 @@ def test_star_button_and_filter_on_the_training_data_page(results, favorites_ws)
     at = goto(run_app(), "datamanage")
     assert at.button(key="dm-fav-btn").disabled                                  # nothing ticked
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
-    assert list(at.dataframe(key=key).value.columns)[0] == "★" and set(at.dataframe(key=key).value["★"]) == {""}
+    assert not any(str(i).startswith("★") for i in at.dataframe(key=key).value.index)     # no star yet, and no column of its own for it
     at.session_state[key] = {"selection": {"rows": [0], "columns": []}}
     at.run()
     assert at.button(key="dm-fav-btn").label == "★ 加入最愛"
@@ -859,7 +859,7 @@ def test_star_button_and_filter_on_the_training_data_page(results, favorites_ws)
     assert not at.exception, at.exception
     assert len(favorites.names("dumps")) == 1
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
-    assert list(at.dataframe(key=key).value["★"]).count("★") == 1                # the star shows in the table
+    assert [str(i).startswith("★ ") for i in at.dataframe(key=key).value.index].count(True) == 1   # the star shows before the name
     at.get("button_group")[-1].set_value("fav").run()                            # the ★ filter
     assert not at.exception, at.exception
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
@@ -874,15 +874,15 @@ def test_star_filter_on_the_model_list(results, favorites_ws):
     at = goto(run_app(), "models")
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("models-list-"))
     table = at.dataframe(key=key).value
-    assert list(table.columns)[0] == "★" and len(table) > 3
-    name = table.iloc[2, 1]
+    assert list(table.columns)[0] == "模型" and len(table) > 3                     # no extra star column
+    name = table.iloc[2, 0]
     favorites.set_favorite("models", [name], True)
     at.run()
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("models-list-"))
-    assert list(at.dataframe(key=key).value["★"]).count("★") == 1
+    assert [str(x).startswith("★ ") for x in at.dataframe(key=key).value.iloc[:, 0]].count(True) == 1
     next(g for g in at.get("button_group") if g.key == "mf-fav").set_value("fav").run()
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("models-list-"))
-    assert list(at.dataframe(key=key).value.iloc[:, 1]) == [name]
+    assert list(at.dataframe(key=key).value.iloc[:, 0]) == ["★ " + name]
 
 
 def test_pipeline_training_data_table_has_the_star_filter(results, no_spawn, inline, favorites_ws):
@@ -896,8 +896,8 @@ def test_pipeline_training_data_table_has_the_star_filter(results, no_spawn, inl
     assert not at.exception, at.exception
     assert any(p.key == "pld-tf-fav" for p in at.get("button_group"))
     table = at.dataframe[0].value
-    assert list(table["★"]) .count("★") == 1 and len(table) == 2
+    assert list(table["檔案"]).count("★ 4p-b.bin") == 1 and len(table) == 2       # the star is in front of the file name
     next(p for p in at.get("button_group") if p.key == "pld-tf-fav").set_value("fav").run()
     assert not at.exception, at.exception
     table = at.dataframe[0].value
-    assert len(table) == 1 and table["檔案"].iloc[0] == "4p-b.bin"
+    assert len(table) == 1 and table["檔案"].iloc[0] == "★ 4p-b.bin"

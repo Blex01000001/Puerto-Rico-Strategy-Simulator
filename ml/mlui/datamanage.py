@@ -22,12 +22,10 @@ from mlui.common import (  # noqa: F401
     delete_button,
     delete_gen,
     digest_box,
-    FAV_COLUMN,
     dump_column_config,
     fav_button,
-    fav_column_config,
     fav_dim,
-    fav_mark,
+    fav_names,
     filter_bar,
     folder_line,
     grid,
@@ -139,10 +137,9 @@ def dump_list(good):
     if not rows:
         st.caption(t("mlist.none"))
         return []
-    df = table_view(rows).set_index(pd.Index([os.path.basename(r["path"]) for r in rows], name=t("dump.col.file")))
-    df.insert(0, FAV_COLUMN, fav_mark("dumps", [r["path"] for r in rows]))
+    df = table_view(rows).set_index(pd.Index(fav_names("dumps", [r["path"] for r in rows]), name=t("dump.col.file")))
     # a selection is by row number: the filters and the deletion counter are part of the key
-    picked = grid(df, on_select="rerun", selection_mode="multi-row", width="stretch", column_config={**dump_column_config(), **fav_column_config()},
+    picked = grid(df, on_select="rerun", selection_mode="multi-row", width="stretch", column_config=dump_column_config(),
                   key=f"dumps-manage-{delete_gen()}-{'.'.join(pl or [])}-{'.'.join(map(str, fv or []))}-{'.'.join(rv or [])}-{'.'.join(fav or [])}")
     chosen = [rows[i] for i in picked.selection.rows]
     st.caption(t("dm.footer", shown=len(rows), total=len(good)))

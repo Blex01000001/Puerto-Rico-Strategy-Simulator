@@ -28,11 +28,9 @@ from mlui.common import (  # noqa: F401
     absolute,
     action_row,
     all_strategies,
-    FAV_COLUMN,
     best_vs_default,
-    fav_column_config,
     fav_dim,
-    fav_mark,
+    fav_names,
     card,
     config_rows,
     delete_button,
@@ -515,8 +513,8 @@ def pl_train_dialog(players):
             col = lambda key: t(f"dump.col.{key}")  # noqa: E731
             pick = lambda key, fn=lambda v: v: [fn(all_rows[x][key]) for x in visible]  # noqa: E731
             # the same columns, in the same order, as the training page's data table (plus what kind of data it is)
-            frame = pd.DataFrame({FAV_COLUMN: ["" if pipeline_form.token_index(x) is not None else v for x, v in zip(visible, fav_mark("dumps", visible))],
-                                  t("pl.train.col.kind"): pick("kind"), col("file"): pick("file"), col("players"): pick("players", str),
+            frame = pd.DataFrame({t("pl.train.col.kind"): pick("kind"),
+                                  col("file"): [f if pipeline_form.token_index(x) is not None else fav_names("dumps", [x], [f])[0] for x, f in zip(visible, pick("file"))], col("players"): pick("players", str),
                                   col("games"): pick("games"), col("rows"): pick("rows"), col("rate"): pick("rate"), col("feature"): pick("feature", str),
                                   col("size"): pick("size", str), col("strategies"): pick("strategies"),
                                   col("rules"): pick("rules", lambda v: v or "—"), col("commit"): pick("commit"), "hash": pick("hash")})
@@ -525,7 +523,7 @@ def pl_train_dialog(players):
             if tkey not in st.session_state:
                 st.session_state[tkey] = {"selection": {"rows": [n for n, x in enumerate(visible) if x in chosen_before], "columns": []}}
             event = grid(frame, hide_index=True, on_select="rerun", selection_mode="multi-row", width="stretch", key=tkey,
-                         column_config={**dump_column_config(), **fav_column_config()})
+                         column_config=dump_column_config())
             selected = {visible[n] for n in event.selection.rows if n < len(visible)}
             hidden_kept = {x for x in chosen_before if x not in visible}    # chosen earlier, hidden by a filter now: still chosen
             st.session_state["pld-data"] = [x for x in options if x in selected or x in hidden_kept]

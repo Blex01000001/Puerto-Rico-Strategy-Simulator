@@ -192,7 +192,7 @@
   "mlist.col.r2": "R²",
   "mlist.col.ce": "交叉熵",
   "mlist.col.matches": "對戰場數",
-  "mlist.col.best": "對原版 MCTS 勝率（局數最多的一筆）",
+  "mlist.col.best": "原版MCTS勝率",
   "mlist.col.hash": "hash",
   "mlist.col.note": "備註",
   "mlist.no_meta": "沒有 .meta.json",
