@@ -344,3 +344,18 @@ def test_multi_model_comparison_rows_use_only_matches_of_the_same_conditions():
     # two matches of the same condition: the one with the most games counts
     metas["a"]["matches"].append(_match(0.9, games=1000, seed=2))
     assert {r["name"]: r for r in modelmeta.comparison_rows(metas, conditions[0][0])}["a"]["games"] == 1000
+
+
+def test_rename_dump_keeps_a_compressed_dump_compressed(tmp_path):
+    import positions
+    from conftest import write_dump
+    old = write_dump(str(tmp_path / "old.bin"), games=5)
+    positions.compress(old)
+    write_dump(str(tmp_path / "taken.bin"), games=5)
+    positions.compress(str(tmp_path / "taken.bin"))
+    with pytest.raises(ValueError):                       # a name that only exists as .bin.gz is taken too
+        modelmeta.rename_dump(old, "taken")
+    new = modelmeta.rename_dump(old, "fresh")
+    assert new == str(tmp_path / "fresh.bin")
+    assert os.path.exists(new + ".gz") and os.path.exists(new + ".json") and not os.path.exists(old + ".gz") and not os.path.exists(old + ".json")
+    assert positions.load([new])[0].shape[0] == 5 * 5 * 4

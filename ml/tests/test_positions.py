@@ -83,3 +83,74 @@ def test_feature_lists_must_agree(dump):
     b = dump("b.bin", names=["players", "round", "x", "y", "z", "w"])
     with pytest.raises(ValueError, match="feature list"):
         positions.load([a, b])
+
+
+def _same_records(a, b):
+    xa, ra, wa, ga, na, _ = positions.load([a])
+    xb, rb, wb, gb, nb, _ = positions.load([b])
+    return na == nb and all(np.array_equal(u, v) for u, v in ((xa, xb), (ra, rb), (wa, wb), (ga, gb)))
+
+
+def test_compress_keeps_every_record_and_replaces_the_raw_file(dump, tmp_path):
+    raw = dump("a.bin", games=30)
+    twin = dump("t.bin", games=30)                        # an identical dump that stays raw, to compare against
+    before = os.path.getsize(raw)
+    done = []
+    size, packed = positions.compress(raw, progress=done.append)
+    assert size == before and 0 < packed < size            # (the synthetic data is random-ish, but small integers still shrink)
+    assert not os.path.exists(raw) and os.path.exists(raw + ".gz") and not os.path.exists(raw + ".gz.tmp")
+    assert positions.is_compressed(raw) and positions.physical(raw) == raw + ".gz" and positions.exists(raw)
+    assert done and done[-1] >= 1 - 1e-9
+    meta = positions.read_meta(raw)
+    assert meta["compression"] == "gzip" and meta["rawBytes"] == size and len(meta["rawSha256"]) == 64
+    assert _same_records(twin, raw)                        # reading by the logical .bin path gives the same arrays
+    assert _same_records(twin, raw + ".gz")                # and so does the .gz path
+
+
+def test_a_compressed_dump_is_found_by_expand_and_mixes_with_raw_ones(dump, tmp_path):
+    a, b = dump("a.bin"), dump("b.bin", seed=1)
+    positions.compress(a)
+    assert [os.path.basename(p) for p in positions.expand([str(tmp_path)])] == ["a.bin", "b.bin"]
+    assert [os.path.basename(p) for p in positions.expand([os.path.join(str(tmp_path), "*.bin")])] == ["a.bin", "b.bin"]
+    x, *_ = positions.load([str(tmp_path)])
+    assert x.shape[0] == 2 * 40 * 5 * 4
+
+
+def test_compress_refuses_what_it_cannot_do_safely(dump):
+    raw = dump("a.bin")
+    positions.compress(raw)
+    with pytest.raises(ValueError, match="not a raw dump"):
+        positions.compress(raw)                            # already compressed
+    short = dump("s.bin")
+    with open(short, "r+b") as f:
+        f.truncate(os.path.getsize(short) - 8)             # an incomplete dump
+    with pytest.raises(ValueError, match="size does not match"):
+        positions.compress(short)
+    assert os.path.exists(short) and not os.path.exists(short + ".gz")
+
+
+def test_a_damaged_compressed_file_is_reported_not_read_as_data(dump):
+    raw = dump("a.bin", games=30)
+    positions.compress(raw)
+    data = bytearray(open(raw + ".gz", "rb").read())
+    data[len(data) // 2] ^= 0xFF
+    open(raw + ".gz", "wb").write(bytes(data))
+    with pytest.raises(ValueError, match="damaged|size does not match"):
+        positions.load([raw])
+
+
+def test_the_original_is_kept_when_the_compressed_copy_does_not_match(dump, monkeypatch):
+    raw = dump("a.bin")
+    real = positions.gzip.open
+
+    def corrupt(path, mode="rb", *a, **k):                 # the read-back sees different bytes
+        f = real(path, mode, *a, **k)
+        if "r" in mode:
+            orig = f.read
+            f.read = lambda n=-1: bytes(b ^ 1 for b in orig(n))
+        return f
+    monkeypatch.setattr(positions.gzip, "open", corrupt)
+    with pytest.raises(ValueError, match="does not match the original"):
+        positions.compress(raw)
+    assert os.path.exists(raw) and not os.path.exists(raw + ".gz") and not os.path.exists(raw + ".gz.tmp")
+    assert "compression" not in positions.read_meta(raw)

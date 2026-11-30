@@ -920,5 +920,13 @@
   "fav.only": "★ 我的最愛",
   "fav.add": "★ 加入最愛",
   "fav.remove": "☆ 移出最愛",
-  "fav.help": "替勾選的列加星號（全部都有星號時改成移除）。上方的「★ 我的最愛」快篩只顯示有星號的。只存在這台電腦。"
+  "fav.help": "替勾選的列加星號（全部都有星號時改成移除）。上方的「★ 我的最愛」快篩只顯示有星號的。只存在這台電腦。",
+  "job.kind.compress": "壓縮資料",
+  "job.title.compress": "壓縮 {n} 份訓練資料成 .bin.gz",
+  "progress.compress": "正在壓縮 {file}（{n}/{total}）",
+  "dm.compress.start": "壓縮 {n} 份資料",
+  "dm.compress.note": "未壓縮的 {mb} MB → 約 {est} MB（估計約 4%）。壓縮後的檔案照常讀取；原本的 .bin 要等壓縮檔讀回來核對一致才會刪掉。",
+  "dm.compress.p.busy": "有排隊或執行中的工作正在用其中的檔案",
+  "dm.d.stored_gz": "壓縮儲存：硬碟 {mb} MB（訓練時讀進記憶體是 {raw} MB）。",
+  "dm.d.stored_raw": "未壓縮：硬碟 {mb} MB。按列表上方的「壓縮」可縮小到約 4%。"
 }

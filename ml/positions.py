@@ -3,37 +3,69 @@
 The format is defined on the C# side; this module only follows it and refuses files it does not understand.
 """
 import glob
+import gzip
+import hashlib
 import json
 import os
+import zlib
 
 import numpy as np
 
 FORMAT = "pr-positions"
 FORMAT_VERSION = 1
+GZ = ".gz"
+CHUNK = 1 << 24   # 16 MB read/write blocks while compressing and verifying
+
+
+# A dump is identified by its LOGICAL path `<name>.bin` (what models, jobs, stars and the data list record). On disk it is either the
+# raw `<name>.bin` the Runner wrote or, after compress(), `<name>.bin.gz` (same records, gzip; `<name>.bin.json` says "compression": "gzip").
+# Every reader takes the logical path and finds the file that is really there.
+
+def logical(path):
+    """`x.bin.gz` -> `x.bin`; any other path unchanged."""
+    return path[:-len(GZ)] if path.endswith(".bin" + GZ) else path
+
+
+def physical(path):
+    """The file that holds the records of the dump `path` (logical): the raw .bin when there is one, else the .bin.gz; `path` itself if neither."""
+    path = logical(path)
+    if os.path.exists(path):
+        return path
+    return path + GZ if os.path.exists(path + GZ) else path
+
+
+def exists(path):
+    return os.path.exists(physical(path))
+
+
+def is_compressed(path):
+    return physical(path).endswith(GZ)
 
 
 def expand(paths):
     """Expands wildcards and directories (Windows shells pass `*.bin` through unexpanded).
 
-    A directory stands for every `*.bin` inside it. Returns a sorted, de-duplicated list; raises if a pattern matches nothing.
+    A directory stands for every `*.bin` (or compressed `*.bin.gz`) inside it. Returns a sorted, de-duplicated list of logical `.bin`
+    paths; raises if a pattern matches nothing.
     """
     out = []
     for p in paths:
         if os.path.isdir(p):
-            matches = sorted(glob.glob(os.path.join(p, "*.bin")))
+            matches = sorted(glob.glob(os.path.join(p, "*.bin")) + glob.glob(os.path.join(p, "*.bin" + GZ)))
         elif any(c in p for c in "*?["):
-            matches = sorted(glob.glob(p))
+            matches = sorted(glob.glob(p) + (glob.glob(p + GZ) if p.endswith(".bin") else []))
         else:
             matches = [p]
         if not matches:
             raise ValueError(f"no position dump matches '{p}'")
-        out.extend(matches)
+        out.extend(logical(m) for m in matches)
     seen = set()
     return [p for p in out if not (p in seen or seen.add(p))]
 
 
 def read_meta(path):
     """Metadata of one dump (`<path>.json`), checked for format and version."""
+    path = logical(path)
     meta_path = path + ".json"
     if not os.path.exists(meta_path):
         raise ValueError(f"{path}: metadata {meta_path} is missing (an interrupted dump from an old Runner cannot be read)")
@@ -75,15 +107,99 @@ def load(paths):
         dtype = record_dtype(meta["featureCount"])
         if dtype.itemsize != meta["recordBytes"]:
             raise ValueError(f"{path}: record size {meta['recordBytes']} does not match the layout ({dtype.itemsize})")
-        if os.path.getsize(path) != meta["rows"] * dtype.itemsize:
-            raise ValueError(f"{path}: size does not match {meta['rows']} rows")
-        data = np.fromfile(path, dtype=dtype)
+        data = read_records(path, meta, dtype)
         xs.append(data["x"])
         rs.append(data["reward"])
         ws.append(data["win"])
         gs.append((np.int64(fi) << 32) | data["game"].astype(np.int64))
         metas.append({"path": path, **meta})
     return np.concatenate(xs), np.concatenate(rs), np.concatenate(ws), np.concatenate(gs), first["featureNames"], metas
+
+
+def read_records(path, meta, dtype):
+    """All records of one dump as an array: np.fromfile for a raw .bin, a streamed gunzip into the array (no temporary file) for a .bin.gz."""
+    file = physical(path)
+    want = meta["rows"] * dtype.itemsize
+    if not file.endswith(GZ):
+        if os.path.getsize(file) != want:
+            raise ValueError(f"{path}: size does not match {meta['rows']} rows")
+        return np.fromfile(file, dtype=dtype)
+    data = np.empty(meta["rows"], dtype=dtype)
+    view = memoryview(data).cast("B")
+    got = 0
+    try:
+        with gzip.open(file, "rb") as f:
+            while got < want:
+                n = f.readinto(view[got:got + CHUNK])
+                if not n:
+                    break
+                got += n
+            extra = f.read(1)
+    except (OSError, EOFError, zlib.error) as e:   # a damaged gzip stream
+        raise ValueError(f"{path}: the compressed file is damaged ({e})") from e
+    if got != want or extra:
+        raise ValueError(f"{path}: size does not match {meta['rows']} rows")
+    return data
+
+
+def _write_meta(meta_path, meta):
+    tmp = meta_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, meta_path)
+
+
+def compress(path, progress=None):
+    """Compresses a finished raw dump `<name>.bin` into `<name>.bin.gz` and removes the raw file, only after reading the compressed file
+    back and comparing its length and SHA-256 with the original. Written to a temporary file first, so an interrupted run leaves the
+    raw dump untouched. Records "compression" / "rawBytes" / "rawSha256" in `<name>.bin.json`. Returns (raw bytes, compressed bytes).
+    progress(fraction 0..1) is called now and then. Raises ValueError for a dump that is not complete or not raw."""
+    path = logical(path)
+    meta = read_meta(path)
+    if meta.get("compression") or not os.path.exists(path):
+        raise ValueError(f"{path}: not a raw dump (already compressed or missing)")
+    dtype = record_dtype(meta["featureCount"])
+    size = os.path.getsize(path)
+    if size != meta["rows"] * dtype.itemsize:
+        raise ValueError(f"{path}: size does not match {meta['rows']} rows (is the dump complete?)")
+    gz, tmp = path + GZ, path + GZ + ".tmp"
+    sha = hashlib.sha256()
+    done = 0
+    try:
+        with open(path, "rb") as src, open(tmp, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=6, mtime=0) as dst:
+            while True:
+                block = src.read(CHUNK)
+                if not block:
+                    break
+                sha.update(block)
+                dst.write(block)
+                done += len(block)
+                if progress:
+                    progress(done / size / 2 if size else 0)
+        back, got = hashlib.sha256(), 0       # read it back: the raw file is only deleted when this matches
+        with gzip.open(tmp, "rb") as f:
+            while True:
+                block = f.read(CHUNK)
+                if not block:
+                    break
+                back.update(block)
+                got += len(block)
+                if progress:
+                    progress(0.5 + got / size / 2 if size else 1)
+        if got != size or back.hexdigest() != sha.hexdigest():
+            raise ValueError(f"{path}: the compressed copy does not match the original (kept the original)")
+        os.replace(tmp, gz)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    meta_path = path + ".json"
+    with open(meta_path, encoding="utf-8") as f:
+        stored = json.load(f)
+    stored.update(compression="gzip", rawBytes=size, rawSha256=sha.hexdigest())
+    _write_meta(meta_path, stored)
+    os.remove(path)
+    return size, os.path.getsize(gz)
 
 
 def split(groups, valid_share, seed):
