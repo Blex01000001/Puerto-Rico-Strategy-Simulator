@@ -9,6 +9,7 @@ import pandas as pd
 
 import i18n
 import fingerprint
+import positions
 import jobs
 
 from mlui.text import (  # noqa: F401
@@ -192,7 +193,7 @@ def data_tab():
             st.caption(t("dt.sp_ref", games=f"{games:,}", hours=f"{games / 3600:.1f}"))
         name = st.text_input(t("dt.name"), value=default_name).strip()
         out = os.path.join(jobs.results_dir(), "ml", name + ".bin")
-        exists = os.path.exists(out)
+        exists = positions.exists(out)   # (also a compressed .bin.gz under this name)
         overwrite = st.checkbox(t("dt.overwrite", name=name)) if exists else True
         writes_config = mode != "config"
         config_taken = writes_config and safe_name(name) and any(os.path.exists(os.path.join(d, name + ".json"))

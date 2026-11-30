@@ -349,3 +349,27 @@ def test_update_check_reports_running_and_waiting_jobs(tmp_path, monkeypatch, ca
     assert "Test job" in capsys.readouterr().out
     (d / "job.json").write_text(json.dumps({"id": "j1", "status": "done", "title": "Test job", "kind": "match", "createdEpoch": 1}), encoding="utf-8")
     assert update_check.main() == 0
+
+
+def test_compress_job_shrinks_the_dumps_and_training_reads_them(results, dump):
+    a, b = dump("a.bin", games=40), dump("b.bin", games=40, seed=1)
+    job_id = jobs.start("compress", "compress", {"paths": [a, b]})
+    job = jobs.wait(job_id, timeout=120)
+    assert job["state"] == "done", jobs.log_tail(job_id)
+    assert job["result"]["compressedBytes"] < job["result"]["rawBytes"] and job["result"]["paths"] == [a, b]
+    assert not os.path.exists(a) and os.path.exists(a + ".gz") and os.path.exists(b + ".gz")
+    stages = [e for e in jobs.events(job_id) if e["stage"] == "compress"]
+    assert stages and stages[-1]["fraction"] >= 0.99 and stages[-1]["total"] == 2
+    out = str(results / "m.txt")                          # a training job on the compressed dumps (by their .bin names)
+    train_id = jobs.start("train_lgbm", "tiny", {"data": [a, b], "out": out, "options": {"rounds": 5, "leaves": 4, "min_leaf": 5, "threads": 1}})
+    assert jobs.wait(train_id, timeout=120)["state"] == "done", jobs.log_tail(train_id)
+
+
+def test_a_failing_compress_leaves_the_raw_file_and_fails_the_job(results, dump):
+    a = dump("a.bin")
+    with open(a, "r+b") as f:
+        f.truncate(os.path.getsize(a) - 8)
+    job_id = jobs.start("compress", "compress", {"paths": [a]})
+    job = jobs.wait(job_id, timeout=60)
+    assert job["state"] == "failed" and "size does not match" in job["error"]
+    assert os.path.exists(a) and not os.path.exists(a + ".gz")

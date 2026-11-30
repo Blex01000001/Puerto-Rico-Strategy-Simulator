@@ -9,6 +9,7 @@ import favorites
 
 import jobs
 import modelmeta
+import positions
 
 from mlui.text import (  # noqa: F401
     t,
@@ -22,6 +23,7 @@ from mlui.common import (  # noqa: F401
     delete_button,
     delete_gen,
     digest_box,
+    action_row,
     dump_column_config,
     fav_button,
     fav_dim,
@@ -33,6 +35,7 @@ from mlui.common import (  # noqa: F401
     list_dumps,
     models_using,
     pending_readers,
+    start_job,
     plain,
     table_view,
     version_tiles,
@@ -54,7 +57,7 @@ def _rename_dump_dialog(d):
         problems.append(t("md.rn.p.name"))
     elif new + ".bin" == name:
         problems.append(t("md.rn.p.same"))
-    elif os.path.exists(os.path.join(os.path.dirname(path), new + ".bin")):
+    elif positions.exists(os.path.join(os.path.dirname(path), new + ".bin")):
         problems.append(t("dm.rn.p.taken", name=new + ".bin"))
     busy = pending_readers(d["path"]) + ([job_title(j) for j in jobs.list_jobs() if j["state"] in ("waiting",) + jobs.BUSY
                                           and str(j.get("spec", {}).get("out", "")).replace("\\", "/") == d["path"]])
@@ -100,7 +103,23 @@ def dump_detail(d):
     st.caption(t("common.list").join(f"`{u}`" for u in users) if users else t("dm.d.not_used"))
     if d.get("_stale"):
         st.warning(t("dm.d.stale", notes=t("common.sep").join(d["_stale"])))
+    st.caption(t("dm.d.stored_gz", mb=f"{d['大小 MB']:g}", raw=f"{d['_raw_mb']:,}") if d.get("_compressed") else t("dm.d.stored_raw", mb=f"{d['大小 MB']:g}"))
     folder_line(os.path.dirname(d["path"]) + "/", f"dm-folder-{d['path']}")
+
+
+def compress_row(good):
+    """The raw dumps (a finished dump is compressed by its own job, so these are older ones): one button that queues a compress job for all of them."""
+    raw = [d for d in good if not d.get("_compressed")]
+    if not raw:
+        return
+    mb = sum(d["大小 MB"] for d in raw)
+    problems = []
+    for d in raw:
+        if pending_readers(d["path"]) and t("dm.compress.p.busy") not in problems:
+            problems.append(t("dm.compress.p.busy"))
+    if action_row(t("dm.compress.start", n=len(raw)), "dm-compress", problems,
+                  extra=t("dm.compress.note", mb=f"{mb:,.0f}", est=f"{mb * 0.04:,.0f}")):
+        start_job("compress", t("job.title.compress", n=len(raw)), {"paths": [d["path"] for d in raw]}, "job.title.compress", n=len(raw))
 
 
 def data_manage_page():
@@ -115,6 +134,7 @@ def data_manage_page():
             st.caption(t("dm.none", page=t("page.data")))
             chosen = []
         else:
+            compress_row(good)
             chosen = dump_list(good)
     with card("dm-detail", t("dm.detail")):
         if len(chosen) == 1:

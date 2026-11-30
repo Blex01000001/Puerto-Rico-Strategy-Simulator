@@ -35,7 +35,8 @@ DASHBOARD_URL = "http://localhost:5080"
 
 
 def kind_text():
-    return {"train_lgbm": "LightGBM", "train_mlp": "MLP", "lightgbm": "LightGBM", "mlp": "MLP", "dump": t("job.kind.dump"), "match": t("job.kind.match")}
+    return {"train_lgbm": "LightGBM", "train_mlp": "MLP", "lightgbm": "LightGBM", "mlp": "MLP", "dump": t("job.kind.dump"), "match": t("job.kind.match"),
+            "compress": t("job.kind.compress")}
 
 
 def rel(path):
@@ -79,8 +80,9 @@ def _dump_info(path, mtime):
                      if (s.get("params") or {}).get("valueModel")})
     return {"path": rel(path), "來源": m.get("name") or os.path.basename(path), "人數": m["players"],
             "局數": m["games"], "列數": m["rows"], "狀態": m["status"], "抽樣率": m["rate"],
-            "特徵版本": m["featureVersion"], "大小 MB": round(os.path.getsize(path) / 1e6, 1),
-            "策略": "、".join(dict.fromkeys(strategies)), "自我對戰模型": "、".join(models), "_features": m.get("featureCount"), "_meta": meta}
+            "特徵版本": m["featureVersion"], "大小 MB": round(os.path.getsize(positions.physical(path)) / 1e6, 1),
+            "策略": "、".join(dict.fromkeys(strategies)), "自我對戰模型": "、".join(models), "_features": m.get("featureCount"), "_meta": meta,
+            "_compressed": positions.is_compressed(path), "_raw_mb": round(m["rows"] * m["recordBytes"] / 1e6)}
 
 
 def scrub(message):
@@ -91,8 +93,10 @@ def scrub(message):
 def list_dumps():
     """Readable dumps, plus 'writing' entries for dumps still being produced (no metadata yet, file growing)."""
     out = []
-    for p in sorted(glob.glob(os.path.join(jobs.results_dir(), "ml", "*.bin"))):
-        if not os.path.exists(p + ".json") and time.time() - os.path.getmtime(p) < 300:
+    folder = os.path.join(jobs.results_dir(), "ml")
+    # a dump is listed once under its logical `.bin` path, whether the file on disk is the raw .bin or the compressed .bin.gz
+    for p in sorted({positions.logical(x) for x in glob.glob(os.path.join(folder, "*.bin")) + glob.glob(os.path.join(folder, "*.bin.gz"))}):
+        if not os.path.exists(p + ".json") and os.path.exists(p) and time.time() - os.path.getmtime(p) < 300:
             out.append({"path": rel(p), "writing": True, "大小 MB": round(os.path.getsize(p) / 1e6, 1)})
             continue
         info = dict(_dump_info(p, os.path.getmtime(p + ".json") if os.path.exists(p + ".json") else 0))
@@ -179,7 +183,7 @@ def job_reads(job):
     """Files a waiting / starting / running job will read (repo-relative, forward slashes): training data, the model a match
     plays, and the value models named in its config."""
     spec = job.get("spec", {})
-    paths = list(spec.get("data") or [])
+    paths = list(spec.get("data") or []) + list(spec.get("paths") or [])   # (a compress job names the dumps it rewrites in "paths")
     if spec.get("model"):
         paths.append(spec["model"])
     if spec.get("config"):
@@ -367,6 +371,14 @@ def fav_button(kind, files, key, container):
                      help=t("fav.help"), on_click=_set_favorites, args=(kind, names, not all_starred))
 
 
+def delete_targets(paths, extra_suffixes=()):
+    """Every file a delete of `paths` removes: each path, its companions (`path + suffix`) and, for a dump `x.bin`, its compressed form `x.bin.gz`."""
+    out = []
+    for p in paths:
+        out += [p] + [p + suf for suf in extra_suffixes] + ([p + positions.GZ] if p.endswith(".bin") else [])
+    return out
+
+
 def delete_button(key, label, paths, extra_suffixes=(), busy=()):
     """A red delete button (right-aligned via the 'del-' key prefix) that asks for confirmation in a dialog; files a
     queued or running job needs are refused. A dialog closes with the rerun after deleting (a popover stayed open)."""
@@ -394,10 +406,9 @@ def _confirm_delete(key, paths, extra_suffixes, busy):
     if c1.button(t("queue.cancel"), key=f"keep-{key}-cancel", width="stretch"):
         st.rerun()
     if c2.button(t("del.ok"), key=f"{key}-confirm", width="stretch"):
-        for p in paths:
-            for f in [p] + [p + suf for suf in extra_suffixes]:
-                if os.path.exists(f):
-                    os.remove(f)
+        for f in delete_targets(paths, extra_suffixes):
+            if os.path.exists(f):
+                os.remove(f)
         st.session_state["del-gen"] = delete_gen() + 1
         st.cache_data.clear()
         st.rerun()
@@ -481,12 +492,14 @@ def pending_output(out_rel):
 
 def progress_of(job, evs):
     """(fraction, text) for any job kind, or None while nothing is known yet."""
-    steps = [e for e in evs if e["stage"] in ("iteration", "epoch", "games")]
+    steps = [e for e in evs if e["stage"] in ("iteration", "epoch", "games", "compress")]
     if not steps:
         if any(e["stage"] == "publish" for e in evs):
             return None, t("progress.publish")
         return None, t("progress.reading") if job["kind"].startswith("train") else t("progress.starting")
     last = steps[-1]
+    if last["stage"] == "compress":
+        return min(1.0, last["fraction"]), t("progress.compress", file=last["file"], n=min(last["done"] + 1, last["total"]), total=last["total"])
     if last["stage"] == "games":
         n, total = last["done"], last["total"]
         return n / max(1, total), t("progress.games", n=f"{n:,}", total=f"{total:,}")

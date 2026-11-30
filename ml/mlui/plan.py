@@ -7,6 +7,7 @@ import streamlit as st
 
 import pipeline_form
 import fingerprint
+import positions
 import jobs
 import train_options
 
@@ -115,7 +116,7 @@ def pl_data_plan(item, players, others):
     out_rel = rel(out)
     if not safe_name(name):
         problems.append(t("dt.p.name"))
-    elif os.path.exists(out):
+    elif positions.exists(out):
         problems.append(t("pl.p.exists", name=name + ".bin"))
     elif name in others:
         problems.append(t("pl.data.p.dup", name=name))

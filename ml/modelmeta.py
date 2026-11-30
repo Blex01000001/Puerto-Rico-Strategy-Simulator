@@ -14,6 +14,7 @@ import re
 import numpy as np
 
 import fingerprint
+import positions
 
 FORMAT = "pr-model-meta"
 FORMAT_VERSION = 1
@@ -578,11 +579,12 @@ def rename_dump(dump_path, new_name):
     target = os.path.join(os.path.dirname(dump_path), name + ".bin")
     if os.path.abspath(target) == os.path.abspath(dump_path):
         raise ValueError("名稱沒有改變")
-    if os.path.exists(target) or os.path.exists(target + ".json"):
+    if positions.exists(target) or os.path.exists(target + ".json"):
         raise ValueError(f"已經有叫 {name}.bin 的資料，換一個名稱")
     old_file, new_file = os.path.basename(dump_path), name + ".bin"
     refs = dump_references(dump_path)
-    os.replace(dump_path, target)
+    src = positions.physical(dump_path)   # the raw .bin or the compressed .bin.gz: it keeps its kind
+    os.replace(src, target + (positions.GZ if src.endswith(positions.GZ) else ""))
     if os.path.exists(dump_path + ".json"):
         os.replace(dump_path + ".json", target + ".json")
         with open(target + ".json", encoding="utf-8") as f:

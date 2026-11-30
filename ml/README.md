@@ -64,7 +64,7 @@ ml/start-ui.sh          # Windows：雙擊 ml\start-ui.cmd
 ## 檔案
 | 檔案 | 用途 |
 |---|---|
-| `positions.py` | 讀 dump（檢查格式、版本、檔案大小；展開萬用字元與資料夾）、依局切驗證集 |
+| `positions.py` | 讀 dump（檢查格式、版本、檔案大小；展開萬用字元與資料夾；原始 `.bin` 或壓縮的 `.bin.gz` 都能讀）、壓縮 dump（`compress`）、依局切驗證集 |
 | `favorites.py` | 我的最愛（訓練資料、模型的星號；存在 `ml/local/favorites.json`） |
 | `update.cmd`、`update_check.py` | Windows 更新：先關掉 ML UI，再執行 `ml\update.cmd`（檢查有沒有工作在跑、有沒有改過被追蹤的檔案，`git pull --ff-only`，列出改了什麼，必要時裝套件，再啟動 ML UI；`ml/local`、`results`、`publish` 不會動） |
 | `ui.py`、`mlui/`、`start-ui.sh`／`start-ui.cmd` | ML UI（Streamlit）：`ui.py` 是進入點，每頁一個 `mlui/<頁>.py`，共用的在 `mlui/common.py`；啟動檔 |
@@ -78,6 +78,12 @@ ml/start-ui.sh          # Windows：雙擊 ml\start-ui.cmd
 | `train_mlp.py` | MLP（ReLU 隱藏層＋sigmoid 輸出，Adam，L2，學習率每 4 個 epoch 減半，提早停止）；PyTorch 或 NumPy，匯出同一種 JSON |
 | `data-configs/` | 產生資料用的設定檔（手寫策略混桌、隨機、MCTS 自我對戰） |
 | `models/` | 訓練好的模型（LightGBM 文字檔約 3 MB、MLP JSON 約 3 MB） |
+
+## 訓練資料的壓縮
+- 「產生資料」完成後會自動把 `results/ml/<名稱>.bin` 壓成 `<名稱>.bin.gz`（約原本的 4～5%），並且把壓縮檔讀回來核對（長度與 SHA-256）一致才刪掉原始的 `.bin`；壓縮失敗時保留原始檔，工作仍算完成。`PR_NO_AUTO_COMPRESS=1` 可關掉自動壓縮。
+- 訓練、對戰、資料列表、重新命名、刪除都不需要先解壓縮：程式用 `<名稱>.bin` 這個邏輯名稱找檔，壓縮檔邊讀邊解壓進記憶體（訓練本來就會整份載入，所以記憶體用量不變；讀取多花不到 1 秒／200 MB）。
+- 以前產生的未壓縮資料：「訓練資料」頁列表上方有「壓縮 N 份資料」按鈕，用一個背景工作全部壓縮。
+- 搬到別台電腦：把 `<名稱>.bin.gz` 和 `<名稱>.bin.json` 一起複製到同一個位置（`results/ml/`）即可。
 
 ## 注意
 - 特徵集在 `Engine/Strategies/Mcts/`：`FeaturesV1.cs`（430 個，凍結）、`FeaturesV2.cs`（512 個＝版本 1 原樣＋82 個衍生特徵）（全部是小整數；玩家區塊依「自己、下家…」排列，3 人局第 4 區塊全 0）。**多個版本並存**：模型記著訓練時的特徵名稱，引擎依名稱挑對應的版本，所以舊模型與舊資料照常可用；新資料預設用最新版（「模擬對局採樣」的「特徵版本」，或 Runner `--feature-version`），一次訓練只能用同一版的資料，訓練出的模型屬於那一版。
