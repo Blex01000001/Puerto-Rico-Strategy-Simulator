@@ -74,6 +74,11 @@ button[kind="primary"]:hover:not(:disabled) { filter: brightness(1.12); }
 button[kind="primary"]:disabled { opacity: .4; cursor: not-allowed !important; }
 /* the button that starts a whole pipeline is green (the other start buttons are blue) */
 .st-key-pl-btn-start button[kind="primary"] { background: #238636 !important; }
+/* export package: discard button top right (red), download button green, two boxes */
+.st-key-tr-drop { display: flex; justify-content: flex-end; }
+.st-key-tr-drop button { background: #3a1f26 !important; border-color: #7a2e3a !important; color: #ff6b7a !important; }
+.st-key-tr-download button { background: #1f9d4d !important; border-color: #1f9d4d !important; color: #fff !important; }
+div[class*="st-key-tr-box-"] { background: #1a1f2b; }
 div[class*="st-key-del-"] { align-items: flex-end !important; }
 div[class*="st-key-del-"] [data-testid="stPopover"] { width: auto !important; }
 div[class*="st-key-del-"]:not([class*="-confirm"]) button, div[class*="st-key-stop-"] button { color: #f85149 !important; }
