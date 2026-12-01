@@ -50,7 +50,8 @@
             "Runner 新增 --dump-gzip（搭配 --dump-positions）：產生資料時一邊寫一邊用 gzip 壓縮，輸出 <檔名>.gz（內容與未壓縮的 .bin 逐位元組相同，約 4～5%），不會出現原始大小的暫存檔；<檔名>.json 照寫，多 compression、rawBytes、rawSha256（未壓縮紀錄的長度與 SHA-256）。預設不加，命令列行為不變（相容承諾）；ML UI 的資料工作一律帶這個選項。",
             "gzip 的位元組不保證跨平台、跨 .NET 版本相同：比對「同設定同種子結果相同」請比解壓縮後的紀錄（測試已照此寫）。每筆紀錄的排列沒變，資料格式版本、規則版本、策略版本、特徵版本都不變，黃金樣本與 hash 配方不受影響，沒有資料或模型變舊。",
             "PositionDump.Summary 新增 File（實際寫入的檔案）；ML UI 拿掉「壓縮 N 份資料」按鈕與壓縮工作，改由 python ml/positions.py compress 處理舊的未壓縮資料。"
-          ]
+          ],
+          "commit": "f26995760314c5581baa3abdf7a7a0e3a273e58c"
         },
         {
           "version": "1.2.0",
