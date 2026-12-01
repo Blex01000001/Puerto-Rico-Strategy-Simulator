@@ -96,8 +96,9 @@ def list_dumps():
     folder = os.path.join(jobs.results_dir(), "ml")
     # a dump is listed once under its logical `.bin` path, whether the file on disk is the raw .bin or the compressed .bin.gz
     for p in sorted({positions.logical(x) for x in glob.glob(os.path.join(folder, "*.bin")) + glob.glob(os.path.join(folder, "*.bin.gz"))}):
-        if not os.path.exists(p + ".json") and os.path.exists(p) and time.time() - os.path.getmtime(p) < 300:
-            out.append({"path": rel(p), "writing": True, "大小 MB": round(os.path.getsize(p) / 1e6, 1)})
+        phys = positions.physical(p)
+        if not os.path.exists(p + ".json") and os.path.exists(phys) and time.time() - os.path.getmtime(phys) < 300:   # still being written (raw or gzip)
+            out.append({"path": rel(p), "writing": True, "大小 MB": round(os.path.getsize(phys) / 1e6, 1)})
             continue
         info = dict(_dump_info(p, os.path.getmtime(p + ".json") if os.path.exists(p + ".json") else 0))
         if "_meta" in info:
@@ -183,7 +184,7 @@ def job_reads(job):
     """Files a waiting / starting / running job will read (repo-relative, forward slashes): training data, the model a match
     plays, and the value models named in its config."""
     spec = job.get("spec", {})
-    paths = list(spec.get("data") or []) + list(spec.get("paths") or [])   # (a compress job names the dumps it rewrites in "paths")
+    paths = list(spec.get("data") or [])
     if spec.get("model"):
         paths.append(spec["model"])
     if spec.get("config"):
@@ -492,14 +493,12 @@ def pending_output(out_rel):
 
 def progress_of(job, evs):
     """(fraction, text) for any job kind, or None while nothing is known yet."""
-    steps = [e for e in evs if e["stage"] in ("iteration", "epoch", "games", "compress")]
+    steps = [e for e in evs if e["stage"] in ("iteration", "epoch", "games")]
     if not steps:
         if any(e["stage"] == "publish" for e in evs):
             return None, t("progress.publish")
         return None, t("progress.reading") if job["kind"].startswith("train") else t("progress.starting")
     last = steps[-1]
-    if last["stage"] == "compress":
-        return min(1.0, last["fraction"]), t("progress.compress", file=last["file"], n=min(last["done"] + 1, last["total"]), total=last["total"])
     if last["stage"] == "games":
         n, total = last["done"], last["total"]
         return n / max(1, total), t("progress.games", n=f"{n:,}", total=f"{total:,}")

@@ -29,7 +29,7 @@
 | `docs/experiments.md` | 實驗設定索引：`tournaments/`、`sweeps/round*`、`mcts/` 各是什麼、怎麼重跑 |
 | `rules.md` | 遊戲規則（第 1～6 節 3 人局，第 7 節 4 人局差異） |
 | `Engine/` | 規則引擎 `Game/`、策略 `Strategies/`、模擬與統計 `Simulation/`、事件 `Events/`；細節見 `Engine/CLAUDE.md` |
-| `Runner/Program.cs` | 命令列：`--config --games --seed --threads --out --resume --replay --sweep --dump-positions --dump-rate --feature-version --help` |
+| `Runner/Program.cs` | 命令列：`--config --games --seed --threads --out --resume --replay --sweep --dump-positions --dump-rate --dump-gzip --feature-version --help` |
 | `Dashboard/` | Blazor Web App（九頁：HOME、模擬、結果、總覽、比較、回放、參數掃描、設定檔、版本控管）；細節見 `Dashboard/CLAUDE.md` |
 | `Tests/` | xUnit，只參考 Engine。規則：`SetupTests`、`SettlerMayorTests`、`BuilderCraftsmanTests`、`TraderCaptainTests`、`EndGameScoringTests`、`FourPlayerTests`、`BuildingRecordTests`；模擬：`SimulationTests`（fuzz／重現／續跑／取消）、`SweepTests`；策略：`StrategyTests`、`MctsTests`、`ValueModelTests`（推論與 Python 一致、特徵視角、dump 可重現；固定資料在 `Tests/Data/`）、`FeatureSetTests`；Dashboard 用的統計與表單邏輯：`ResultAnalysisTests`（含 `ResultSummary`，用 `i18n/dash.*.json` 的文字）、`GameFilterTests`、`ResultComparisonTests`、`TournamentOverviewTests`、`ResultFilesTests`、`SeatParamsTests`；版本：`VersionTests`（黃金樣本：規則或策略的行為變了卻沒進版就失敗；版本清單、`ml/strategy-params.json`、`ml/engine-info.json` 與程式一致；`StrategyRegistry.Resolve`）、`EngineInfoTests`；情境用 `Tests/Sc.cs`（`Sc.Start` 指定總督與職業） |
 | `deploy/runpod/` | RunPod（或任何 Linux）：`setup.sh`（.NET 8、Python 套件、建置、發佈 Runner，可重複執行）、`start.sh`（背景啟動／停止 ML UI 與 Dashboard，只綁 localhost）；說明在 `docs/runpod.md` |

@@ -903,30 +903,33 @@ def test_pipeline_training_data_table_has_the_star_filter(results, no_spawn, inl
     assert len(table) == 1 and table["檔案"].iloc[0] == "★ 4p-b.bin"
 
 
-def test_data_page_lists_a_compressed_dump_once_and_offers_to_compress_the_raw_ones(results, no_spawn, favorites_ws):
-    import jobs
+def test_data_page_lists_a_compressed_dump_once_and_says_how_each_is_stored(results, favorites_ws):
     import positions
     from conftest import write_dump
     write_dump(str(results / "ml" / "4p-a.bin"), games=10)
     write_dump(str(results / "ml" / "4p-b.bin"), games=10, seed=1)
     positions.compress(str(results / "ml" / "4p-a.bin"))                  # one compressed, one raw
     at = goto(run_app(), "datamanage")
+    assert not any(b.key == "dm-compress" for b in at.button)             # no compress button any more
     key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
     assert sorted(str(i).replace("★ ", "") for i in at.dataframe(key=key).value.index) == ["4p-a.bin", "4p-b.bin"]   # each once
-    button = at.button(key="dm-compress")
-    assert not button.disabled and "1" in button.label                        # one raw file to compress
-    button.click().run()
-    assert not at.exception, at.exception
-    started = jobs.list_jobs()
-    assert len(started) == 1 and started[0]["kind"] == "compress"
-    assert len(started[0]["spec"]["paths"]) == 1 and started[0]["spec"]["paths"][0].endswith("4p-b.bin")
-    positions.compress(str(results / "ml" / "4p-b.bin"))                  # now nothing is left to compress: the button is gone
-    at.run()
-    assert not any(b.key == "dm-compress" for b in at.button)
-    key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
-    at.session_state[key] = {"selection": {"rows": [0], "columns": []}}
-    at.run()
-    assert any("壓縮儲存" in c.value for c in at.caption)                     # the details say it is stored compressed
+    for row, wanted in ((0, "壓縮儲存"), (1, "未壓縮")):
+        at.session_state[key] = {"selection": {"rows": [row], "columns": []}}
+        at.run()
+        assert any(wanted in c.value for c in at.caption), (row, [c.value for c in at.caption][-4:])
+        key = next(d.key for d in at.dataframe if (d.key or "").startswith("dumps-manage-"))
+
+
+def test_a_gzip_dump_still_being_written_shows_as_writing(results):
+    import time
+    from mlui.common import list_dumps
+    path = results / "ml" / "partial.bin.gz"
+    path.write_bytes(b"\x1f\x8b" + b"0" * 100)                            # no .json yet: the Runner is still writing it
+    rows = list_dumps()
+    assert len(rows) == 1 and rows[0].get("writing") and rows[0]["path"].endswith("partial.bin")
+    old = time.time() - 3600
+    os.utime(path, (old, old))                                            # an hour old without metadata: an error row, not "writing"
+    assert not list_dumps()[0].get("writing")
 
 
 def test_deleting_a_dump_also_removes_its_compressed_file():

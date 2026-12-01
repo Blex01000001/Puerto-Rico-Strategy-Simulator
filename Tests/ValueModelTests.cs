@@ -172,7 +172,7 @@ public class ValueModelTests
             var a = PositionDump.Run(cfg, Path.Combine(dir, "a.bin"), 0.05);
             cfg.Parallelism.MaxDegree = 4;
             var b = PositionDump.Run(cfg, Path.Combine(dir, "b.bin"), 0.05);
-            Assert.Equal(a, b);
+            Assert.Equal(a with { File = null }, b with { File = null });   // (the file names differ)
             Assert.True(a.Rows > 0);
             Assert.Equal(3 * a.Positions, a.Rows);
             var bytesA = File.ReadAllBytes(Path.Combine(dir, "a.bin"));

@@ -923,10 +923,6 @@
   "fav.help": "Stars the ticked rows (or removes the stars when they are all starred). The ★ filter above shows only the starred ones. Kept on this computer.",
   "job.kind.compress": "Compress data",
   "job.title.compress": "Compress {n} training data file(s) to .bin.gz",
-  "progress.compress": "Compressing {file} ({n}/{total})",
-  "dm.compress.start": "Compress {n} file(s)",
-  "dm.compress.note": "{mb} MB of raw data → about {est} MB (estimate: about 4%). A compressed file is read as before; the raw .bin is deleted only after the compressed copy was read back and checked.",
-  "dm.compress.p.busy": "a queued or running job uses one of these files",
   "dm.d.stored_gz": "Stored compressed: {mb} MB on disk ({raw} MB when read into memory for training).",
-  "dm.d.stored_raw": "Stored uncompressed: {mb} MB on disk. Use “Compress” above the list to shrink it (about 4%)."
+  "dm.d.stored_raw": "Stored uncompressed: {mb} MB on disk. To compress it: python ml/positions.py compress <file>."
 }

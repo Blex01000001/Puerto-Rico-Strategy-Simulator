@@ -53,9 +53,10 @@ def test_dump_job_publishes_the_runner_and_writes_a_readable_dump(env, runner_di
         fingerprint.describe(planned, fingerprint.dump_recipe(meta))
     assert meta["resolvedSeats"][1]["revisions"] == {"mcts": 1, "random": 1}
     assert job["result"]["rows"] == meta["rows"]
-    # a finished dump is stored compressed: the raw .bin is gone, the .bin.gz reads exactly like it, and the job says how much it saved
+    # the Runner compressed while writing (--dump-gzip): no raw .bin was ever written, the .bin.gz reads exactly like one, the job says how much it saved
     assert not os.path.exists(out) and os.path.exists(out + ".gz") and meta["compression"] == "gzip"
-    assert job["result"]["compressedBytes"] < job["result"]["rawBytes"] and meta["rawBytes"] == job["result"]["rawBytes"]
+    assert "d.bin.gz" in jobs.log_tail(job_id)                                      # the Runner's own message names the compressed file
+    assert job["result"]["compressedBytes"] < job["result"]["rawBytes"] and meta["rawBytes"] == meta["rows"] * meta["recordBytes"] == job["result"]["rawBytes"]
     assert positions.load([out])[0].shape[0] == meta["rows"]
     games = [e for e in jobs.events(job_id) if e["stage"] == "games"]
     assert games and games[-1]["done"] == 24
