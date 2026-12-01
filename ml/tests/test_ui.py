@@ -44,7 +44,7 @@ def nav_labels(at):
 
 def test_ui_renders_without_data(results):
     at = run_app()
-    assert nav_labels(at) == ["建立排程", "訓練資料", "估值模型", "AI 分析", "排程佇列", "模擬對局採樣", "模型訓練/蒸餾", "對戰驗證", "hash 說明", "版本控管"]
+    assert nav_labels(at) == ["建立排程", "訓練資料", "估值模型", "匯入／匯出", "AI 分析", "排程佇列", "模擬對局採樣", "模型訓練/蒸餾", "對戰驗證", "hash 說明", "版本控管"]
     assert active_page(at) == "pipeline"  # the first page is the current one
     goto(at, "train")
     assert active_page(at) == "train"
@@ -936,4 +936,54 @@ def test_deleting_a_dump_also_removes_its_compressed_file():
     from mlui.common import delete_targets
     assert delete_targets(["r/x.bin"], (".json",)) == ["r/x.bin", "r/x.bin.json", "r/x.bin.gz"]
     assert delete_targets(["m/a.txt"], (".meta.json", ".check.txt")) == ["m/a.txt", "m/a.txt.meta.json", "m/a.txt.check.txt"]   # not for models
+
+
+def test_transfer_page_exports_a_ticked_model_and_another_computer_imports_it(results, favorites_ws, monkeypatch, tmp_path, dump):
+    import zipfile
+    import modelmeta
+    import train_lgbm
+    import mlui.common
+    monkeypatch.setattr(mlui.common, "LOCAL_MODELS", modelmeta.local_models_dir())   # the list reads this constant (imported once)
+    os.makedirs(modelmeta.local_models_dir(), exist_ok=True)
+    train_lgbm.train([dump("a.bin", games=40)], os.path.join(modelmeta.local_models_dir(), "mine.txt"), log=lambda *_: None,
+                     rounds=5, leaves=4, min_leaf=5, threads=1)                   # a local model on this "computer"
+    at = goto(run_app(), "transfer")
+    assert not at.exception, at.exception
+    assert at.button(key="tr-build").disabled                                   # nothing ticked
+    key = next(d.key for d in at.dataframe if (d.key or "").startswith("tr-exp-models-"))
+    row = list(at.dataframe(key=key).value.iloc[:, 0]).index("mine.txt")
+    at.session_state[key] = {"selection": {"rows": [row], "columns": []}}
+    at.run()
+    assert not at.button(key="tr-build").disabled
+    at.button(key="tr-build").click().run()
+    assert not at.exception, at.exception
+    pkg = at.session_state["tr-pkg"]
+    with zipfile.ZipFile(pkg["path"]) as z:
+        assert {"manifest.json", "models/mine.txt", "models/mine.txt.meta.json"} <= set(z.namelist())
+    # another computer: its own (empty) workspace; the package is imported by its path
+    other = tmp_path / "other"
+    (other / "results" / "ml").mkdir(parents=True)
+    monkeypatch.setattr(modelmeta, "LOCAL_DIR", str(other / "local"))
+    monkeypatch.setattr(mlui.common, "LOCAL_MODELS", modelmeta.local_models_dir())
+    monkeypatch.setenv("PR_RESULTS_DIR", str(other / "results"))
+    at2 = goto(run_app(), "transfer")
+    at2.radio(key="tr-imp-source").set_value("path").run()
+    at2.text_input(key="tr-imp-path").set_value(pkg["path"]).run()
+    assert not at2.exception, at2.exception
+    assert not at2.button(key="tr-import-go").disabled
+    at2.button(key="tr-import-go").click().run()
+    assert not at2.exception, at2.exception
+    assert os.path.exists(str(other / "local" / "models" / "mine.txt"))
+    assert any("匯入完成" in s.value for s in at2.success)
+
+
+def test_transfer_page_refuses_a_file_that_is_not_a_package(results, tmp_path):
+    bad = tmp_path / "x.zip"
+    bad.write_bytes(b"not a zip")
+    at = goto(run_app(), "transfer")
+    at.radio(key="tr-imp-source").set_value("path").run()
+    at.text_input(key="tr-imp-path").set_value(str(bad)).run()
+    assert not at.exception, at.exception
+    assert any("不能用" in e.value for e in at.error)
+    assert not any(b.key == "tr-import-go" for b in at.button)
 

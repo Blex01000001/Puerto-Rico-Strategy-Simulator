@@ -103,7 +103,7 @@ public static class PositionDump
             Stream target = fs;
             if (gzip)
             {
-                hashing = new HashingStream(new GZipStream(fs, CompressionLevel.Optimal));
+                hashing = new HashingStream(new GZipStream(fs, CompressionLevel.Fastest));
                 target = new BufferedStream(hashing, 1 << 16);
             }
             using var w = new BinaryWriter(target);

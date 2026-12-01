@@ -36,6 +36,7 @@ from mlui.models import models_page  # noqa: E402
 from mlui.pipeline import pipeline_page  # noqa: E402
 from mlui.style import CSS  # noqa: E402
 from mlui.train import training_tab  # noqa: E402
+from mlui.transferpage import transfer_page  # noqa: E402
 
 
 def pages():
@@ -44,6 +45,7 @@ def pages():
     return [("pipeline", t("page.pipeline"), "🔗", lambda: pipeline_page(), t("section.flow")),
             ("datamanage", t("page.datamanage"), "🗃️", lambda: data_manage_page(), t("section.manage")),
             ("models", t("page.models"), "📦", lambda: models_page(), None),
+            ("transfer", t("page.transfer"), "🚚", lambda: transfer_page(), None),
             ("analysis", t("page.analysis"), "🤖", lambda: analysis_page(), None),
             ("queue", t("page.queue"), "🗂️", lambda: queue_page(), None),
             ("data", t("page.data"), "🎲", lambda: data_tab(), t("section.single")),
