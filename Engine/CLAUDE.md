@@ -23,7 +23,7 @@
 **`Simulation/`**
 - `SeatParams.cs`：Dashboard「策略模擬」頁座位參數框的邏輯（預設值 `Defaults`、顯示順序 `Order`／`MctsFirst`、`IsDefault`、文字轉參數 `Build`、座位 id `Ids`、座位順序選項 `SeatOrders`）；`MctsFirst`、`SeatOrders` 也經 `ml/engine-info.json` 給 ML UI 用。測試 `Tests/SeatParamsTests.cs`。
 - `SimulationConfig.cs`（`ParallelismConfig.ToOptions`：大量模擬與 dump 的平行迴圈都用它）、`SimulationResult.cs`（`PlayerRecord`：分數構成、`Buildings`／`BuiltRounds`、`Tiles`、金幣、出貨次數；舊檔這些欄位為 null）、`SeedDeriver.cs`。
-- `GameRunner.cs`（單局＋座位分配；`CreateStrategies` 依座位建策略，`tools/leafeval`、`tools/valuenoise` 接續對局時也用它，不要在工具裡另寫一份）、`BatchSimulator.cs`（Parallel／checkpoint／取消／續跑）、`Sweep.cs`（參數掃描）、`PositionDump.cs`（價值函數的訓練資料，Runner `--dump-positions`）。
+- `GameRunner.cs`（單局＋座位分配；`CreateStrategies` 依座位建策略，`tools/leafeval`、`tools/valuenoise` 接續對局時也用它，不要在工具裡另寫一份）、`BatchSimulator.cs`（Parallel／checkpoint／取消／續跑）、`Sweep.cs`（參數掃描）、`PositionDump.cs`（價值函數的訓練資料，Runner `--dump-positions`；`gzip: true`／`--dump-gzip` 一邊寫一邊壓縮成 `<檔名>.gz`，不產生原始大小的暫存檔，`.json` 多 `compression`／`rawBytes`／`rawSha256`；gzip 位元組不保證跨平台相同，測試要比解壓縮後的紀錄）。
 - Dashboard 用的統計（UI 無關，有單元測試）：`ResultAnalysis.cs`、`GameFilter.cs`（對局列表篩選）、`ResultComparison.cs`（兩份結果並排）、`TournamentOverview.cs`（多檔彙整、兩兩對戰矩陣）、`ResultFiles.cs`（Dashboard 選單列哪些結果檔：`results/*.json`＋`results/ml/*.json`）、`ResultSummary.cs`（結果檔轉成貼給 AI 的短 Markdown，Dashboard 結果頁「複製摘要給 AI」用；文字由呼叫端的查表函式給（`ToMarkdown(r, a, L.T)`，鍵 `sum.*` 在 `i18n/dash.*.json`，測試用 `Tests/ResultAnalysisTests.cs` 的 `DashText` 讀同一份），引擎不寫死任何語言；ML UI 有對應的 Python 版 `modelmeta.match_summary`／`dump_summary`／`train_summary`，欄位風格要一致）。
 
 **`Events/`**：`IGameEventSink`、`NullEventSink`（大量模擬）、`ListEventSink`（回放）。

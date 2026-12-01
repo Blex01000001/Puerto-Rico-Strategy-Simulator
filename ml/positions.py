@@ -208,3 +208,29 @@ def split(groups, valid_share, seed):
     rng = np.random.default_rng(seed)
     valid = rng.choice(uniq, size=max(1, int(len(uniq) * valid_share)), replace=False)
     return np.isin(groups, valid)
+
+
+def main(argv=None):
+    """python ml/positions.py compress <file, wildcard or folder> ...: compresses raw dumps (the same verified, safe procedure the ML UI used)."""
+    import argparse
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("command", choices=["compress"])
+    ap.add_argument("paths", nargs="+", help="dumps (.bin with .bin.json), wildcards or folders")
+    args = ap.parse_args(argv)
+    failed = 0
+    for p in expand(args.paths):
+        if is_compressed(p):
+            print(f"{p}: already compressed")
+            continue
+        try:
+            raw, packed = compress(p)
+            print(f"{p}: {raw / 1e6:,.0f} MB -> {packed / 1e6:,.1f} MB ({packed / max(1, raw):.1%})")
+        except (ValueError, OSError) as e:
+            failed += 1
+            print(f"{p}: {e}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

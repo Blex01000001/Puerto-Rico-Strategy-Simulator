@@ -23,7 +23,6 @@ from mlui.common import (  # noqa: F401
     delete_button,
     delete_gen,
     digest_box,
-    action_row,
     dump_column_config,
     fav_button,
     fav_dim,
@@ -35,7 +34,6 @@ from mlui.common import (  # noqa: F401
     list_dumps,
     models_using,
     pending_readers,
-    start_job,
     plain,
     table_view,
     version_tiles,
@@ -107,21 +105,6 @@ def dump_detail(d):
     folder_line(os.path.dirname(d["path"]) + "/", f"dm-folder-{d['path']}")
 
 
-def compress_row(good):
-    """The raw dumps (a finished dump is compressed by its own job, so these are older ones): one button that queues a compress job for all of them."""
-    raw = [d for d in good if not d.get("_compressed")]
-    if not raw:
-        return
-    mb = sum(d["大小 MB"] for d in raw)
-    problems = []
-    for d in raw:
-        if pending_readers(d["path"]) and t("dm.compress.p.busy") not in problems:
-            problems.append(t("dm.compress.p.busy"))
-    if action_row(t("dm.compress.start", n=len(raw)), "dm-compress", problems,
-                  extra=t("dm.compress.note", mb=f"{mb:,.0f}", est=f"{mb * 0.04:,.0f}")):
-        start_job("compress", t("job.title.compress", n=len(raw)), {"paths": [d["path"] for d in raw]}, "job.title.compress", n=len(raw))
-
-
 def data_manage_page():
     """Training data: the list (quick filters, tick rows), rename / delete / copy-for-AI on the ticked rows, and the details of one.
     Deleting and renaming training data happens here only."""
@@ -134,7 +117,6 @@ def data_manage_page():
             st.caption(t("dm.none", page=t("page.data")))
             chosen = []
         else:
-            compress_row(good)
             chosen = dump_list(good)
     with card("dm-detail", t("dm.detail")):
         if len(chosen) == 1:

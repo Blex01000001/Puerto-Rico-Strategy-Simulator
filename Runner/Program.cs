@@ -23,6 +23,7 @@ public static class Program
           --sweep              parameter sweep from config.sweep (see config.sweep.example.json); result in --out (default sweep.json)
           --dump-positions <file>  play the games and write sampled positions (training data for a value model, see ml/README.md)
           --dump-rate <p>      share of decision points sampled by --dump-positions (default: config.output.dumpRate, else 0.02)
+          --dump-gzip          with --dump-positions: write <file>.gz, compressing while writing (no raw file of that size; <file>.json as before)
           --feature-version <n>  feature set of --dump-positions (default: the newest; 1 = the first, 430 features; ml/README.md lists them)
           --help
         """;
@@ -53,6 +54,7 @@ public static class Program
         string? dumpPath = null;
         double? dumpRate = null;
         int? featureVersion = null;
+        bool dumpGzip = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -68,6 +70,7 @@ public static class Program
                 case "--replay": replay = int.Parse(Next()); break;
                 case "--sweep": sweep = true; break;
                 case "--dump-positions": dumpPath = Next(); break;
+                case "--dump-gzip": dumpGzip = true; break;
                 case "--feature-version": featureVersion = int.Parse(Next()); break;
                 case "--dump-rate": dumpRate = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--help" or "-h": Console.WriteLine(Usage); return 0;
@@ -84,7 +87,8 @@ public static class Program
 
         if (replay != null) return Replay(cfg, replay.Value, outPath);
         if (sweep) return Sweep(cfg, outPath);
-        if (dumpPath != null) return Dump(cfg, dumpPath, dumpRate ?? cfg.Output.DumpRate ?? 0.02, featureVersion);
+        if (dumpPath != null) return Dump(cfg, dumpPath, dumpRate ?? cfg.Output.DumpRate ?? 0.02, featureVersion, dumpGzip);
+        if (dumpGzip) throw new ArgumentException("--dump-gzip needs --dump-positions");
 
         var options = new BatchOptions { OutPath = outPath };
         if (resume)
@@ -129,7 +133,7 @@ public static class Program
         return result.Status == "completed" ? 0 : 130;
     }
 
-    private static int Dump(SimulationConfig cfg, string path, double rate, int? featureVersion)
+    private static int Dump(SimulationConfig cfg, string path, double rate, int? featureVersion, bool gzip)
     {
         var features = featureVersion is { } v ? FeatureSets.Get(v) : FeatureSets.Latest;
         using var cts = new CancellationTokenSource();
@@ -141,9 +145,9 @@ public static class Program
         };
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var progress = new Progress<int>(n => Console.Error.Write($"\r{n}/{cfg.Games} games  {n / Math.Max(0.001, sw.Elapsed.TotalSeconds):F0} games/s   "));
-        var r = PositionDump.Run(cfg, path, rate, progress, cts.Token, features);
+        var r = PositionDump.Run(cfg, path, rate, progress, cts.Token, features, gzip);
         Console.Error.WriteLine();
-        Console.WriteLine($"{(r.Cancelled ? "cancelled" : "completed")}: {r.Games} games, {r.Positions} positions, {r.Rows} rows ({PositionDump.RecordBytes(features)} bytes each, feature version {features.Version}) -> {path} (+ .json)");
+        Console.WriteLine($"{(r.Cancelled ? "cancelled" : "completed")}: {r.Games} games, {r.Positions} positions, {r.Rows} rows ({PositionDump.RecordBytes(features)} bytes each, feature version {features.Version}) -> {r.File ?? path} (+ .json)");
         return r.Cancelled ? 130 : 0;
     }
 

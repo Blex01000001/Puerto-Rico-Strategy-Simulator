@@ -4,8 +4,7 @@
 
 Job kinds:
   train_lgbm / train_mlp  train a model (train_lgbm.train / train_mlp.train); cancel = end the process
-  dump                    Runner --dump-positions (training data); a finished dump is then compressed to .bin.gz (positions.compress)
-  compress                compress finished raw dumps to .bin.gz (positions.compress): the raw file is removed after a verified copy exists
+  dump                    Runner --dump-positions --dump-gzip (training data, compressed while it is written: <name>.bin.gz + <name>.bin.json)
   match                   Runner match; the result is recorded in the model's .meta.json (modelmeta.add_match)
 Runner jobs use the published Runner (publish/runner, or PR_RUNNER_DIR) and publish it first when the C# sources are
 newer. Cancelling a Runner job sends it Ctrl+C (SIGINT; on Windows the process is ended), so a dump keeps the games
@@ -183,7 +182,7 @@ def run_runner(job, args):
 
 
 def run_dump(job, spec):
-    args = ["--config", spec["config"], "--dump-positions", spec["out"], "--dump-rate", str(spec["rate"])]
+    args = ["--config", spec["config"], "--dump-positions", spec["out"], "--dump-rate", str(spec["rate"]), "--dump-gzip"]
     if spec.get("featureVersion"):  # without it the Runner uses the newest feature set
         args += ["--feature-version", str(spec["featureVersion"])]
     for key in ("games", "seed", "threads"):
@@ -201,39 +200,19 @@ def run_dump(job, spec):
         result.update(games=int(m.group(1)), positions=int(m.group(2)), rows=int(m.group(3)))
     if code == 130:
         raise Cancelled(result)
-    if not os.environ.get("PR_NO_AUTO_COMPRESS"):
-        try:   # a finished dump is stored compressed (about 4% of its size); a failure only keeps the raw file
-            raw, packed = compress_one(job, spec["out"], 0, 1)
-            result.update(rawBytes=raw, compressedBytes=packed)
+    path = spec["out"] if os.path.isabs(spec["out"]) else os.path.join(jobs.ROOT, spec["out"])
+    if os.path.exists(path):   # an older Runner (no --dump-gzip output) or a raw dump: compress it now, keeping the raw file if that fails
+        try:
+            positions.compress(path)
         except Exception as e:  # noqa: BLE001 - the dump itself is fine
             print(f"could not compress the dump ({type(e).__name__}: {e}); the raw .bin is kept", flush=True)
+    try:
+        meta = positions.read_meta(path)
+        if meta.get("rawBytes"):
+            result.update(rawBytes=meta["rawBytes"], compressedBytes=os.path.getsize(positions.physical(path)))
+    except (ValueError, OSError):
+        pass
     return result
-
-
-def compress_one(job, rel_path, index, total):
-    """Compresses one dump (path relative to the project root, or absolute), reporting progress as events. Returns (raw, compressed) bytes."""
-    path = rel_path if os.path.isabs(rel_path) else os.path.join(jobs.ROOT, rel_path)
-    last = [0.0]
-
-    def progress(fraction):
-        if time.time() - last[0] > 1 or fraction >= 1:
-            job.event({"stage": "compress", "file": os.path.basename(path), "done": index, "total": total, "fraction": round((index + fraction) / total, 4)})
-            last[0] = time.time()
-    progress(0)
-    return positions.compress(path, progress=progress)
-
-
-def run_compress(job, spec):
-    paths = list(spec["paths"])
-    raw_total = packed_total = 0
-    done = []
-    for i, p in enumerate(paths):
-        raw, packed = compress_one(job, p, i, len(paths))
-        raw_total += raw
-        packed_total += packed
-        done.append(p)
-        print(f"{p}: {raw / 1e6:,.0f} MB -> {packed / 1e6:,.1f} MB", flush=True)
-    return {"paths": done, "rawBytes": raw_total, "compressedBytes": packed_total}
 
 
 def run_match(job, spec):
@@ -262,8 +241,6 @@ def run(job):
         return run_dump(job, spec)
     if kind == "match":
         return run_match(job, spec)
-    if kind == "compress":
-        return run_compress(job, spec)
     raise ValueError(f"unknown job kind {kind!r}")
 
 

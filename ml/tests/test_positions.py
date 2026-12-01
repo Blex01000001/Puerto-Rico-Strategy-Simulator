@@ -154,3 +154,17 @@ def test_the_original_is_kept_when_the_compressed_copy_does_not_match(dump, monk
         positions.compress(raw)
     assert os.path.exists(raw) and not os.path.exists(raw + ".gz") and not os.path.exists(raw + ".gz.tmp")
     assert "compression" not in positions.read_meta(raw)
+
+
+def test_command_line_compresses_raw_dumps_and_skips_compressed_ones(dump, tmp_path, capsys):
+    a, b = dump("a.bin", games=20), dump("b.bin", games=20, seed=1)
+    positions.compress(b)
+    assert positions.main(["compress", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "b.bin: already compressed" in out and "a.bin:" in out and "%" in out
+    assert not os.path.exists(a) and os.path.exists(a + ".gz")
+    short = dump("s.bin", games=20)
+    with open(short, "r+b") as f:
+        f.truncate(os.path.getsize(short) - 8)
+    assert positions.main(["compress", short]) == 1                        # a failure is reported (exit code 1) and the file is left alone
+    assert os.path.exists(short) and "size does not match" in capsys.readouterr().out
