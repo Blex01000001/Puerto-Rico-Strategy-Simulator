@@ -109,7 +109,16 @@ def export_card():
         problems = [] if chosen else [t("tr.exp.p.none")]
         if chosen and plan and not plan["items"]:
             problems.append(t("tr.exp.p.empty"))
-        if st.button(t("tr.exp.build"), type="primary", key="tr-build", disabled=bool(problems), help=" ".join(problems) or None):
+        pkg = st.session_state.get("tr-pkg")
+        if pkg and not os.path.exists(pkg["path"]):
+            st.session_state.pop("tr-pkg", None)
+            pkg = None
+        top_l, top_r = st.columns([1, 1])
+        build = top_l.button(t("tr.exp.build"), type="primary", key="tr-build", disabled=bool(problems), help=" ".join(problems) or None)
+        if pkg and top_r.button(t("tr.exp.drop"), key="tr-drop"):
+            drop_package()
+            st.rerun()
+        if build:
             drop_package()
             folder = tempfile.mkdtemp(prefix="pr-ml-export-")
             name = f"pr-ml-export-{pd.Timestamp.now().strftime('%Y%m%d-%H%M')}.zip"
@@ -118,21 +127,24 @@ def export_card():
             transfer.build_package(plan, path, progress=lambda f: bar.progress(f, text=t("tr.exp.building")))
             bar.empty()
             st.session_state["tr-pkg"] = {"path": path, "name": name, "size": os.path.getsize(path), "files": len(plan["items"])}
-        pkg = st.session_state.get("tr-pkg")
-        if pkg and not os.path.exists(pkg["path"]):
-            st.session_state.pop("tr-pkg", None)
-            pkg = None
+            st.rerun()                                      # redraw so the discard button (top right) appears
         if pkg:
             st.success(t("tr.exp.ready", name=pkg["name"], n=pkg["files"], size=mb(pkg["size"])))
-            d1, d2 = st.columns([1, 2])
-            if pkg["size"] <= DOWNLOAD_LIMIT:
-                with open(pkg["path"], "rb") as f:
-                    d1.download_button(t("tr.exp.download"), f, file_name=pkg["name"], mime="application/zip", key="tr-download", width="stretch")
-            else:
-                d1.caption(t("tr.exp.too_big", limit=mb(DOWNLOAD_LIMIT)))
-            with d2:
-                save_to = st.text_input(t("tr.exp.save_to"), key="tr-save-to", placeholder=t("tr.exp.save_ph"))
-                if st.button(t("tr.exp.save"), key="tr-save", disabled=not save_to.strip()):
+            d1, d2 = st.columns(2)
+            with d1.container(border=True, key="tr-box-download"):
+                st.markdown(f"**{t('tr.exp.dl_title')}**")
+                if pkg["size"] <= DOWNLOAD_LIMIT:
+                    st.caption(t("tr.exp.dl_sub"))
+                    with open(pkg["path"], "rb") as f:
+                        st.download_button(t("tr.exp.download"), f, file_name=pkg["name"], mime="application/zip", key="tr-download", icon=":material/download:", width="stretch")
+                else:
+                    st.caption(t("tr.exp.too_big", limit=mb(DOWNLOAD_LIMIT)))
+            with d2.container(border=True, key="tr-box-save"):
+                st.markdown(f"**{t('tr.exp.save_to')}**")
+                st.caption(t("tr.exp.save_sub"))
+                c1, c2 = st.columns([4, 1], vertical_alignment="bottom")
+                save_to = c1.text_input(t("tr.exp.save_to"), key="tr-save-to", placeholder=t("tr.exp.save_ph"), label_visibility="collapsed")
+                if c2.button(t("tr.exp.save"), key="tr-save", type="primary", disabled=not save_to.strip()):
                     target_dir = os.path.expanduser(save_to.strip().strip('"'))
                     target = os.path.join(target_dir, pkg["name"])
                     if not os.path.isdir(target_dir):
@@ -142,9 +154,6 @@ def export_card():
                     else:
                         shutil.copyfile(pkg["path"], target)
                         st.toast(t("tr.exp.saved", path=target))
-            if st.button(t("tr.exp.drop"), key="tr-drop"):
-                drop_package()
-                st.rerun()
 
 
 # ---------------------------------------------------------------- import
