@@ -967,8 +967,8 @@ def test_transfer_page_exports_a_ticked_model_and_another_computer_imports_it(re
     monkeypatch.setattr(mlui.common, "LOCAL_MODELS", modelmeta.local_models_dir())
     monkeypatch.setenv("PR_RESULTS_DIR", str(other / "results"))
     at2 = goto(run_app(), "transfer")
-    at2.radio(key="tr-imp-source").set_value("path").run()
     at2.text_input(key="tr-imp-path").set_value(pkg["path"]).run()
+    at2.button(key="tr-imp-open").click().run()
     assert not at2.exception, at2.exception
     assert not at2.button(key="tr-import-go").disabled
     at2.button(key="tr-import-go").click().run()
@@ -981,8 +981,8 @@ def test_transfer_page_refuses_a_file_that_is_not_a_package(results, tmp_path):
     bad = tmp_path / "x.zip"
     bad.write_bytes(b"not a zip")
     at = goto(run_app(), "transfer")
-    at.radio(key="tr-imp-source").set_value("path").run()
     at.text_input(key="tr-imp-path").set_value(str(bad)).run()
+    at.button(key="tr-imp-open").click().run()
     assert not at.exception, at.exception
     assert any("不能用" in e.value for e in at.error)
     assert not any(b.key == "tr-import-go" for b in at.button)

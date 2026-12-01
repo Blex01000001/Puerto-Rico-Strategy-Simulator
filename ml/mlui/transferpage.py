@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 
 import favorites
+import fingerprint
 import positions
 import transfer
 
@@ -51,6 +52,7 @@ def model_rows(paths):
         best = best_vs_default(meta) if meta else None
         rows.append({t("mlist.col.model"): fav_names("models", [p])[0], t("mlist.col.place"): "git" if place_of(p) == "official" else "local",
                      t("mlist.col.kind"): kind_text().get((meta or {}).get("kind"), "—"), t("mlist.col.players"): str((meta or {}).get("players", "—")),
+                     t("mlist.col.rules"): fingerprint.rules_name(meta.get("rulesRevision", 1)) if meta else "",
                      t("mlist.col.best"): f"{best['winShare']:.1%}" if best else "—"})
     return pd.DataFrame(rows)
 
@@ -81,14 +83,28 @@ def export_card():
             st.caption(t("mlist.none"))
             return
         favorites.prune("models", paths)
-        (fav,) = filter_bar("tr-exp", [fav_dim("tr-exp-fav")])
+        table = model_rows(paths)
+        col = lambda key: t(f"mlist.col.{key}")  # noqa: E731
+        rules_opts = sorted({r for r in table[col("rules")] if r})
+        places, kinds, players, rules, fav = filter_bar("tr-exp", [
+            (t("mlist.place"), ["git", "local"], "tr-exp-place", None), (t("mlist.kind"), ["LightGBM", "MLP"], "tr-exp-kind", None),
+            (t("mlist.players"), ["3", "4"], "tr-exp-players", lambda n: t("match.players_n", n=n)),
+            (t("mlist.rules"), rules_opts, "tr-exp-rules", None), fav_dim("tr-exp-fav")])
         starred = favorites.names("models")
-        shown = [p for p in paths if not fav or os.path.basename(p) in starred]
+        keep = pd.Series(True, index=table.index)
+        for dim, name in ((places, "place"), (kinds, "kind"), (players, "players")):
+            if dim:
+                keep &= table[col(name)].isin(dim)
+        if rules:
+            keep &= table[col("rules")].isin(rules)
+        if fav:
+            keep &= pd.Series([os.path.basename(p) in starred for p in paths], index=table.index)
+        shown = [p for p, k in zip(paths, keep) if k]
         if not shown:
             st.caption(t("mlist.none"))
             return
-        picked = grid(model_rows(shown), hide_index=True, width="stretch", on_select="rerun", selection_mode="multi-row",
-                      key=f"tr-exp-models-{delete_gen()}-{'.'.join(fav or [])}")
+        picked = grid(table[keep], hide_index=True, width="stretch", on_select="rerun", selection_mode="multi-row",
+                      key=f"tr-exp-models-{delete_gen()}-{'.'.join(places + kinds + players + rules + fav)}")
         chosen = [shown[i] for i in picked.selection.rows]
         c1, c2, c3 = st.columns(3)
         results = c1.checkbox(t("tr.exp.results"), value=True, key="tr-opt-results", help=t("tr.exp.results_help"))
@@ -163,14 +179,20 @@ STATUS = {"new": "tr.imp.s.new", "same": "tr.imp.s.same", "conflict": "tr.imp.s.
 
 def import_card():
     with card("tr-import", t("tr.imp.card"), t("tr.imp.sub")):
-        source = st.radio(t("tr.imp.source"), ["upload", "path"], horizontal=True, key="tr-imp-source", format_func=lambda k: t(f"tr.imp.source.{k}"))
-        file, path = None, None
-        if source == "upload":
-            file = st.file_uploader(t("tr.imp.upload"), type=["zip"], key="tr-imp-upload", help=t("tr.imp.upload_help"))
-            if file is None:
-                return
-        else:
-            path = st.text_input(t("tr.imp.path"), key="tr-imp-path", placeholder=t("tr.imp.path_ph")).strip().strip('"')
+        left, right = st.columns(2)
+        with left.container(border=True, key="tr-box-upload"):
+            st.markdown(f"**{t('tr.imp.upload_title')}**")
+            file = st.file_uploader(t("tr.imp.upload"), type=["zip"], key="tr-imp-upload", help=t("tr.imp.upload_help"), label_visibility="collapsed")
+        with right.container(border=True, key="tr-box-path"):
+            st.markdown(f"**{t('tr.imp.path_title')}**")
+            st.caption(t("tr.imp.path"))
+            c1, c2 = st.columns([4, 1], vertical_alignment="bottom")
+            typed = c1.text_input(t("tr.imp.path"), key="tr-imp-path", placeholder=t("tr.imp.path_ph"), label_visibility="collapsed").strip().strip('"')
+            if c2.button(t("tr.imp.open"), key="tr-imp-open", type="primary", disabled=not typed):
+                st.session_state["tr-imp-opened"] = typed
+        path = None
+        if file is None:
+            path = st.session_state.get("tr-imp-opened")
             if not path:
                 return
             path = os.path.expanduser(path)
@@ -218,6 +240,7 @@ def import_card():
                     except OSError as e:
                         result["delete_error"] = str(e)
                 st.session_state.pop("tr-imp-path", None)
+                st.session_state.pop("tr-imp-opened", None)
                 st.session_state.pop("tr-imp-upload", None)
                 st.rerun()
 
