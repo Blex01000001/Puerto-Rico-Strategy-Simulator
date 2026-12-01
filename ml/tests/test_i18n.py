@@ -182,7 +182,7 @@ def test_every_page_is_english_and_switches_back(monkeypatch, tmp_path):
     monkeypatch.delenv("PR_LANG", raising=False)
     monkeypatch.setenv("PR_RESULTS_DIR", str(tmp_path))
     at = AppTest.from_file(UI, default_timeout=60).run()
-    for page in ("data", "train", "match", "datamanage", "models", "analysis", "queue", "hash", "versions"):
+    for page in ("data", "train", "match", "datamanage", "models", "transfer", "analysis", "queue", "hash", "versions"):
         if f'data-page="{page}"' not in "".join(m.value for m in at.sidebar.markdown):
             at.button(key=f"nav-{page}").click().run()
         assert not at.exception, (page, at.exception)

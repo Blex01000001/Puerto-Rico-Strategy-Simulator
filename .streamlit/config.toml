@@ -7,3 +7,7 @@ backgroundColor = "#111418"
 secondaryBackgroundColor = "#1f2430"
 textColor = "#eef1f5"
 borderColor = "#333a4b"
+
+[server]
+# the ML UI's import reads an uploaded export package (zip); the default limit is 200 MB
+maxUploadSize = 2048
