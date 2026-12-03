@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "name": "combo-4p-wharfpremium-build-cheap-harbor",
+  "players": 4,
+  "games": 24000,
+  "seed": 2424,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "wharf-premium",
+      "strategy": "wharf-premium",
+      "params": {}
+    },
+    {
+      "id": "build-first",
+      "strategy": "build-first",
+      "params": {}
+    },
+    {
+      "id": "cheap-engine",
+      "strategy": "cheap-engine",
+      "params": {}
+    },
+    {
+      "id": "harbor-rush",
+      "strategy": "harbor-rush",
+      "params": {}
+    }
+  ],
+  "output": {},
+  "sweep": {
+    "target": "cheap-engine",
+    "gamesPerPoint": 24000,
+    "parameters": {
+      "earlyMayor": [
+        0,
+        6
+      ],
+      "marketValue": [
+        8,
+        5
+      ],
+      "premiumValue": [
+        1.5,
+        5
+      ]
+    }
+  }
+}
