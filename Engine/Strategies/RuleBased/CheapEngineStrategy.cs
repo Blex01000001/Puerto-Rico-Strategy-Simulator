@@ -13,7 +13,7 @@ namespace PuertoRico.Engine.Strategies.RuleBased;
 /// <c>roleCoinWeight</c> (default 1 for 3 players, 2 for 4 players (analysis section 9): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
 /// Round 14 (analysis section 9, remaining weaknesses; 3 players unchanged): <c>marketValue</c> (default 4 players 5, 3 players = smallValue), <c>warehouseBonus</c> (0, added to both warehouses),
 /// <c>premiumValue</c> (4 players 5, 3 players 1.5: Tobacco Storage / Coffee Roaster once it owns that plantation), <c>highBuildBonus</c> (0, added to buildings of tier 3 and above),
-/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>keepCornPerBarrel</c> (4 players 1, 3 players 0 = the old fixed 100: value per corn barrel when choosing which good to protect from spoiling), <c>stockPenalty</c> / <c>slotStockPenalty</c> (0: lower Craftsman and Mayor values of goods already in stock), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
+/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>keepCornPerBarrel</c> (0 = the old fixed 100: value per corn barrel when choosing which good to protect from spoiling), <c>stockPenalty</c> / <c>slotStockPenalty</c> (0: lower Craftsman and Mayor values of goods already in stock), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
 /// </summary>
 public sealed class CheapEngineStrategy : HeuristicStrategy
 {
@@ -46,7 +46,7 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
         // experimental (analysis section 9.2, spoiled goods); the defaults change nothing
         _stockPenalty = Param("stockPenalty", players, 0, 0);
         _slotStockPenalty = Param("slotStockPenalty", players, 0, 0);
-        _keepCornPerBarrel = Param("keepCornPerBarrel", players, 0, 1);
+        _keepCornPerBarrel = Param("keepCornPerBarrel", players, 0, 0);
     }
 
     private static bool Owns(GameState s, int me, int b) => s.BuildingOwned[me * B + b] != 0;

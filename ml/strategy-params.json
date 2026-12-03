@@ -65,7 +65,7 @@
           "earlyRounds": 4,
           "highBuildBonus": 0,
           "indigoProd": 1.2,
-          "keepCornPerBarrel": 1,
+          "keepCornPerBarrel": 0,
           "marketValue": 5,
           "premiumValue": 5,
           "randomTies": 0,
