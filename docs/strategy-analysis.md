@@ -561,6 +561,14 @@ cheap-engine 的勝率（±0.6）：
 - **其他桌（100,008／10,008 局）**：wharf-rush＋corn＋premium＋harbor 桌 wharf-rush 10.5%、premium 63.3%；wharf-premium＋corn＋premium＋harbor 桌 wharf-premium 18.5%、premium 42.4%；壟斷派各桌的 corn-to-premium 都是 80% 以上（`*monopoly-effect*`）。
 - 尚未重跑：3 人局（擱置）、第 5 節以後含手寫策略對手的 MCTS 與模型對戰、`corn-monopoly` 系列自己的金幣權重。
 
+### 9.4 cheap-engine 對新手寫策略重掃（第 17 輪，4 人局）
+
+其他手寫策略的職業卡金幣權重提高後（9.3），cheap-engine 在 corn＋premium＋build 桌從約 76% 掉到 49%。對兩張桌（cheap＋corn＋premium＋build、cheap＋harbor＋build＋wharf-rush）做座標下降：八個參數輪流掃，每格 12,000 局、balanced，取兩桌平均勝率（目前 59.7%），兩輪就穩定。
+
+- **只有 `roleCoinWeight` 變**：2→3（兩桌平均 58.1%→59.7%；1：53.0、1.5：56.0、4：57.4、6：38.1）。`earlyMayor`（6，10 持平）、`earlyRounds`、`marketValue`（5）、`premiumValue`（5）、`buildThreshold`（1～3 全持平）、`tileCap`（3～5 持平）、`smallValue`（8）都已在最佳點。
+- **對 MCTS 驗證**（MCTS 對 3 個 cheap，960 局，種子 9494）：`roleCoinWeight` 2→MCTS 46.5%；**3→33.9%**（差 12.6 個百分點，顯著）；4→34.1%；3＋`earlyMayor` 10→35.4%。**採用 4 人局 `roleCoinWeight` 3**（3 人局不變；只改預設值）。
+- 新預設下四張 cheap 桌（100,008／10,008 局）：corn＋premium＋build 桌 cheap 49.7%（premium 24.8%、corn 15.8%、build 9.7%）；build＋cheap＋harbor＋wharf-rush 桌 70.0%；wharf-premium＋build＋cheap＋harbor 桌 59.3%；wharf-premium＋wharf-rush＋harbor＋cheap 桌 81.6%。cheap 對 MCTS 的差距從 46.5%（MCTS 勝率）縮到 33.9%，是目前最小。
+
 ## 10. MCTS＋學習型局面價值函數（`valueModel`，`ml/`、`mcts/value/`）
 
 做法：把 MCTS 第 3 步（rollout）換成模型估值。葉節點展開後不再隨機往下打，而是由模型從每個座位的視角估計該座位的回傳值（0.6×勝＋0.4×名次分，與 rollout 同一尺度）；選擇、展開、回傳不變，終局葉節點用真實分數。特徵 430 個（`ValueFeatures.cs`：全域狀態＋依「自己、下家…」排列的四個玩家區塊，含目前分數與名次）。訓練在 Python（LightGBM／NumPy MLP），推論在 Engine 內用純 C#（與 Python 預測一致）。流程見 `ml/README.md`。**成效只看對戰勝率**；驗證集 MSE 只當作檢查。

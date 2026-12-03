@@ -6,7 +6,7 @@
 
 目前以 4 人局為主：3 人局的議題（調參、模型、實驗）一律先擱置，記在下方「擱置」。
 
-2. 【先討論】cheap-engine 還沒解決的弱點（分析文件 9.1、9.2）：建築只買到第 2 階（第 3 階以上加分無影響）；貨爛掉量過了（倉庫加分、少產靛藍、依庫存減產都沒用；倉庫保留的玉米估值對手寫桌 +1.3 但對 MCTS 變弱，不採用）；第 14 輪參數對 MCTS 沒有再縮小差距（MCTS 約 43%）；其他手寫策略的職業卡金幣權重已掃過（分析文件 9.3）；cheap-engine 對新的手寫策略只剩 49%，它的參數（尤其 `roleCoinWeight`）可以重掃。
+2. 【先討論】cheap-engine 還沒解決的弱點（分析文件 9.1、9.2）：建築只買到第 2 階（第 3 階以上加分無影響）；貨爛掉量過了（倉庫加分、少產靛藍、依庫存減產都沒用；倉庫保留的玉米估值對手寫桌 +1.3 但對 MCTS 變弱，不採用）；第 14 輪參數對 MCTS 沒有再縮小差距，但 `roleCoinWeight` 3 讓 MCTS 對它降到 33.9%（9.4）；其他手寫策略的職業卡金幣權重已掃過（分析文件 9.3）；cheap-engine 的參數已對新的手寫策略重掃（分析文件 9.4，`roleCoinWeight` 3，MCTS 對它 33.9%）。
 3. 【先討論】手寫策略其他方向：corn-shipper 的玉米／Settler 估值偏低（只搶種植園的變體比它強，分析文件 7.4），可調高後重測；premium 避開被搶種植園的做法（前期不搶玉米的實驗沒有幫助）。
 4. 【先討論】MCTS 擴充（分析文件第 5、10.7、10.8 節）：加大模擬次數已量過，300 對 600 打平（49.2% 對 49.6%）、300 對 1200 只多 5.0 個百分點（不顯著、平均分 +1.4、時間 4 倍），搜尋大致飽和，瓶頸在價值模型；動作空間也沒有大到搜不動（建築師平均 8.6 個動作、每個動作約 47 次模擬，沒有動作完全沒被訪問）。剩下可做：(a) rollout 的職業選擇不再完全隨機（單純加偏好已證實較差，有希望的做法接近雙頭網路，證據弱，暫緩）；(b) 想要最強設定時 `simulations` 設 1200（4 倍時間換小幅度的可能進步）；(c) 搜尋樹重用在現有介面做不到（第 5 節）。
 5. 【直接做】Dashboard 擴充：「策略模擬」頁加續跑；模擬重播可加兩局並排。
@@ -50,7 +50,7 @@
 ## 已知問題／限制
 
 - 4 人局手寫策略的職業卡金幣權重預設改了（2026-12-03，分析文件 9.3）：第 1 節（除了最上面的新階層）、第 2 節以外的 4 人局數字、第 5 節 MCTS 對手含 build／premium／harbor 的結果、README 與 `docs/models.md` 的模型對手勝率（對手寫桌 corn／premium／build）都是舊預設下量的，尚未重跑；新預設下 MCTS 對 corn／premium／build 桌是 61.0%（舊 82.2%）。
-- cheap-engine 4 人局預設改成 `roleCoinWeight` 2、`earlyMayor` 6、`marketValue` 5、`premiumValue` 5（2026-12-03）：分析文件第 5、9 節、MCTS 對手含 cheap-engine 的對戰、`docs/models.md` 與 README 的模型勝率（同桌有 cheap-engine）都是舊預設 1 下量的，尚未重跑；沒有 `resolvedSeats` 的舊結果檔用凍結的 `ml/strategy-params.legacy.json`（cheap-engine 預設 1）補算，仍然正確。
+- cheap-engine 4 人局預設改成 `roleCoinWeight` 3、`earlyMayor` 6、`marketValue` 5、`premiumValue` 5（2026-12-03）：分析文件第 5、9 節、MCTS 對手含 cheap-engine 的對戰、`docs/models.md` 與 README 的模型勝率（同桌有 cheap-engine）都是舊預設 1 下量的，尚未重跑；沒有 `resolvedSeats` 的舊結果檔用凍結的 `ml/strategy-params.legacy.json`（cheap-engine 預設 1）補算，仍然正確。
 - 使用者電腦建置的 Dashboard 顯示 git commit 帶 `-dirty`（建置時有已追蹤但未提交的修改），原因還沒查（可能是改過的檔案、刪過內建設定檔、或 Windows 換行字元）；請使用者執行 `git status --short` 確認，若是換行字元可加 `.gitattributes`。
 - `wharf-rush` 在這份實作下偏弱（4 人局約 18%、3 人局約 39%）：Wharf 平均到第 9～10 回合才買到；MCTS 陪練（random 或 wharf-rush rollout）都不買 Wharf、也打贏它，目前沒有證據顯示 Wharf 太強（分析文件 7.2）；前期金幣來源的參數掃描在 4 人局沒有進步（7.1）。`wharf-premium`（菸草／咖啡籌錢）也沒有更強（7.5）。`corn-monopoly` 的搗亂效果已量化並拆成兩種手段（7.3、7.4：囤貨比搶種植園傷，且大部分落差只是多一個玉米玩家）。
 

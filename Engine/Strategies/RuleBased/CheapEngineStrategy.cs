@@ -10,7 +10,7 @@ namespace PuertoRico.Engine.Strategies.RuleBased;
 /// rather than waiting for big loads.
 /// Parameters: <c>buildThreshold</c> (default 2.0: cheap buildings clear it), <c>tileCap</c> (default 4: stop choosing Settler once it owns that many tiles;
 /// 4-player sweeps: 8 gave 15%, 4 gave 29%), <c>smallValue</c> (default 8: value of the cheap early buildings; 8 or more behave the same),
-/// <c>roleCoinWeight</c> (default 1 for 3 players, 2 for 4 players (analysis section 9): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
+/// <c>roleCoinWeight</c> (default 1 for 3 players, 3 for 4 players (analysis sections 9 and 9.4): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
 /// Round 14 (analysis section 9, remaining weaknesses; 3 players unchanged): <c>marketValue</c> (default 4 players 5, 3 players = smallValue), <c>warehouseBonus</c> (0, added to both warehouses),
 /// <c>premiumValue</c> (4 players 5, 3 players 1.5: Tobacco Storage / Coffee Roaster once it owns that plantation), <c>highBuildBonus</c> (0, added to buildings of tier 3 and above),
 /// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>keepCornPerBarrel</c> (0 = the old fixed 100: value per corn barrel when choosing which good to protect from spoiling), <c>stockPenalty</c> / <c>slotStockPenalty</c> (0: lower Craftsman and Mayor values of goods already in stock), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
@@ -33,7 +33,7 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
     {
         _tileCap = (int)Param("tileCap", players, 4, 4);
         _smallValue = Param("smallValue", players, 8, 8);
-        _roleCoinWeight = Param("roleCoinWeight", players, 1, 2);
+        _roleCoinWeight = Param("roleCoinWeight", players, 1, 3);
         // experimental (analysis section 9, the remaining weaknesses); every default reproduces the behaviour before they existed
         _marketValue = Param("marketValue", players, _smallValue, 5);
         _warehouseBonus = Param("warehouseBonus", players, 0, 0);
