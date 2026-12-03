@@ -49,7 +49,7 @@
 
 ## 已知問題／限制
 
-- 4 人局手寫策略的職業卡金幣權重預設改了（2026-12-03，分析文件 9.3）：第 1 節（除了最上面的新階層）、第 2 節以外的 4 人局數字、第 5 節 MCTS 對手含 build／premium／harbor 的結果、README 與 `docs/models.md` 的模型對手勝率（對手寫桌 corn／premium／build）都是舊預設下量的，尚未重跑；新預設下 MCTS 對 corn／premium／build 桌是 61.0%（舊 82.2%）。
+- 4 人局手寫策略的職業卡金幣權重預設改了（2026-12-03，分析文件 9.3）：第 1 節（除了最上面的新階層）、第 2 節以外的 4 人局數字、第 5 節 MCTS 對手含 build／premium／harbor 的結果都是舊預設下量的，尚未重跑；模型對手寫桌的勝率已重測（`docs/models.md` 最上面的新一節、README 有圖：`4p-v2`＋`leafRollout` 40 對手寫桌 83.1%、對原版 MCTS 75.2%），但 `docs/models.md` 的其餘表格與 `.meta.json` 的對戰紀錄還是調參前的；新預設下 MCTS 對 corn／premium／build 桌是 61.0%（舊 82.2%）。
 - cheap-engine 4 人局預設改成 `roleCoinWeight` 3、`earlyMayor` 6、`marketValue` 5、`premiumValue` 5（2026-12-03）：分析文件第 5、9 節、MCTS 對手含 cheap-engine 的對戰、`docs/models.md` 與 README 的模型勝率（同桌有 cheap-engine）都是舊預設 1 下量的，尚未重跑；沒有 `resolvedSeats` 的舊結果檔用凍結的 `ml/strategy-params.legacy.json`（cheap-engine 預設 1）補算，仍然正確。
 - 使用者電腦建置的 Dashboard 顯示 git commit 帶 `-dirty`（建置時有已追蹤但未提交的修改），原因還沒查（可能是改過的檔案、刪過內建設定檔、或 Windows 換行字元）；請使用者執行 `git status --short` 確認，若是換行字元可加 `.gitattributes`。
 - `wharf-rush` 在這份實作下偏弱（4 人局約 18%、3 人局約 39%）：Wharf 平均到第 9～10 回合才買到；MCTS 陪練（random 或 wharf-rush rollout）都不買 Wharf、也打贏它，目前沒有證據顯示 Wharf 太強（分析文件 7.2）；前期金幣來源的參數掃描在 4 人局沒有進步（7.1）。`wharf-premium`（菸草／咖啡籌錢）也沒有更強（7.5）。`corn-monopoly` 的搗亂效果已量化並拆成兩種手段（7.3、7.4：囤貨比搶種植園傷，且大部分落差只是多一個玉米玩家）。
