@@ -11,9 +11,9 @@ namespace PuertoRico.Engine.Strategies.RuleBased;
 /// Parameters: <c>buildThreshold</c> (default 2.0: cheap buildings clear it), <c>tileCap</c> (default 4: stop choosing Settler once it owns that many tiles;
 /// 4-player sweeps: 8 gave 15%, 4 gave 29%), <c>smallValue</c> (default 8: value of the cheap early buildings; 8 or more behave the same),
 /// <c>roleCoinWeight</c> (default 1 for 3 players, 2 for 4 players (analysis section 9): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
-/// Experimental (analysis section 9, remaining weaknesses; the defaults change nothing): <c>marketValue</c> (default = smallValue), <c>warehouseBonus</c> (0, added to both warehouses),
-/// <c>premiumValue</c> (1.5: Tobacco Storage / Coffee Roaster once it owns that plantation), <c>highBuildBonus</c> (0, added to buildings of tier 3 and above),
-/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>earlyCraftsman</c> / <c>earlyMayor</c> (0, bonus for that role in rounds up to <c>earlyRounds</c>, 4).
+/// Round 14 (analysis section 9, remaining weaknesses; 3 players unchanged): <c>marketValue</c> (default 4 players 5, 3 players = smallValue), <c>warehouseBonus</c> (0, added to both warehouses),
+/// <c>premiumValue</c> (4 players 5, 3 players 1.5: Tobacco Storage / Coffee Roaster once it owns that plantation), <c>highBuildBonus</c> (0, added to buildings of tier 3 and above),
+/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
 /// </summary>
 public sealed class CheapEngineStrategy : HeuristicStrategy
 {
@@ -34,13 +34,13 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
         _smallValue = Param("smallValue", players, 8, 8);
         _roleCoinWeight = Param("roleCoinWeight", players, 1, 2);
         // experimental (analysis section 9, the remaining weaknesses); every default reproduces the behaviour before they existed
-        _marketValue = Param("marketValue", players, _smallValue, _smallValue);
+        _marketValue = Param("marketValue", players, _smallValue, 5);
         _warehouseBonus = Param("warehouseBonus", players, 0, 0);
-        _premiumValue = Param("premiumValue", players, 1.5, 1.5);
+        _premiumValue = Param("premiumValue", players, 1.5, 5);
         _highBuildBonus = Param("highBuildBonus", players, 0, 0);
         _indigoProd = Param("indigoProd", players, 1.2, 1.2);
         _earlyCraftsman = Param("earlyCraftsman", players, 0, 0);
-        _earlyMayor = Param("earlyMayor", players, 0, 0);
+        _earlyMayor = Param("earlyMayor", players, 0, 6);
         _earlyRounds = (int)Param("earlyRounds", players, 4, 4);
     }
 
