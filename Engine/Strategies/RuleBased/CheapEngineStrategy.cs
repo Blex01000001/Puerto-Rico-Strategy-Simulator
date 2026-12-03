@@ -13,7 +13,7 @@ namespace PuertoRico.Engine.Strategies.RuleBased;
 /// <c>roleCoinWeight</c> (default 1 for 3 players, 2 for 4 players (analysis section 9): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
 /// Round 14 (analysis section 9, remaining weaknesses; 3 players unchanged): <c>marketValue</c> (default 4 players 5, 3 players = smallValue), <c>warehouseBonus</c> (0, added to both warehouses),
 /// <c>premiumValue</c> (4 players 5, 3 players 1.5: Tobacco Storage / Coffee Roaster once it owns that plantation), <c>highBuildBonus</c> (0, added to buildings of tier 3 and above),
-/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
+/// <c>indigoProd</c> (1.2: weight of an indigo barrel when judging Craftsman), <c>keepCornPerBarrel</c> (4 players 1, 3 players 0 = the old fixed 100: value per corn barrel when choosing which good to protect from spoiling), <c>stockPenalty</c> / <c>slotStockPenalty</c> (0: lower Craftsman and Mayor values of goods already in stock), <c>earlyCraftsman</c> (0) / <c>earlyMayor</c> (4 players 6, 3 players 0; bonus for that role in rounds up to <c>earlyRounds</c>, 4).
 /// </summary>
 public sealed class CheapEngineStrategy : HeuristicStrategy
 {
@@ -25,6 +25,7 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
     private double _roleCoinWeight;
     private double _marketValue, _warehouseBonus, _premiumValue, _highBuildBonus, _indigoProd, _earlyCraftsman, _earlyMayor;
     private int _earlyRounds;
+    private double _stockPenalty, _slotStockPenalty, _keepCornPerBarrel;
 
     public CheapEngineStrategy(IReadOnlyDictionary<string, JsonElement> parameters) : base(parameters, 2.0) { }
 
@@ -42,6 +43,10 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
         _earlyCraftsman = Param("earlyCraftsman", players, 0, 0);
         _earlyMayor = Param("earlyMayor", players, 0, 6);
         _earlyRounds = (int)Param("earlyRounds", players, 4, 4);
+        // experimental (analysis section 9.2, spoiled goods); the defaults change nothing
+        _stockPenalty = Param("stockPenalty", players, 0, 0);
+        _slotStockPenalty = Param("slotStockPenalty", players, 0, 0);
+        _keepCornPerBarrel = Param("keepCornPerBarrel", players, 0, 1);
     }
 
     private static bool Owns(GameState s, int me, int b) => s.BuildingOwned[me * B + b] != 0;
@@ -99,17 +104,27 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
         if (slot < T)
         {
             if (slot == Quarry) return 3;
-            if (slot <= Sugar) return 8;
+            if (slot <= Sugar) return Math.Max(0, 8 - _slotStockPenalty * s.Goods[me * G + slot]);
             return 2;
         }
         int building = slot - T;
         if (building == (int)BuildingId.SmallMarket) return 5;
         if (Buildings.All[building].IsProduction)
-            return s.Tiles[me * T + Buildings.Produces[building]] > 0 ? 7 : 0.5;
+        {
+            int good = Buildings.Produces[building];
+            return s.Tiles[me * T + good] > 0 ? Math.Max(0, 7 - _slotStockPenalty * s.Goods[me * G + good]) : 0.5;
+        }
         return base.SlotValue(s, me, slot);
     }
 
-    protected override double ProductionWeight(GameState s, int me, int good) => good == Indigo ? _indigoProd : good <= Sugar ? 1.2 : 0.4;
+    protected override double ProductionWeight(GameState s, int me, int good)
+    {
+        double w = good == Indigo ? _indigoProd : good <= Sugar ? 1.2 : 0.4;
+        return _stockPenalty == 0 ? w : w * Math.Max(0.1, 1 - _stockPenalty * s.Goods[me * G + good]);
+    }
+
+    protected override double KeepValue(GameState s, int me, int good, int count) =>
+        good == Corn && _keepCornPerBarrel > 0 ? count * _keepCornPerBarrel : base.KeepValue(s, me, good, count);
 
     protected override double BonusGoodValue(GameState s, int me, int good) =>
         good <= Sugar ? 6 - s.Goods[me * G + good] * 0.5 + good * 0.3 : 1;
