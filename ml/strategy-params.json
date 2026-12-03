@@ -37,6 +37,13 @@
       "params": {
         "3": {
           "buildThreshold": 2,
+          "earlyCraftsman": 0,
+          "earlyMayor": 0,
+          "earlyRounds": 4,
+          "highBuildBonus": 0,
+          "indigoProd": 1.2,
+          "marketValue": 8,
+          "premiumValue": 1.5,
           "randomTies": 0,
           "roleCoinWeight": 1,
           "smallValue": 8,
@@ -45,10 +52,18 @@
           "tieOpponent": 0,
           "tieRole": "",
           "tieTile": "",
-          "tileCap": 4
+          "tileCap": 4,
+          "warehouseBonus": 0
         },
         "4": {
           "buildThreshold": 2,
+          "earlyCraftsman": 0,
+          "earlyMayor": 0,
+          "earlyRounds": 4,
+          "highBuildBonus": 0,
+          "indigoProd": 1.2,
+          "marketValue": 8,
+          "premiumValue": 1.5,
           "randomTies": 0,
           "roleCoinWeight": 2,
           "smallValue": 8,
@@ -57,7 +72,8 @@
           "tieOpponent": 0,
           "tieRole": "",
           "tieTile": "",
-          "tileCap": 4
+          "tileCap": 4,
+          "warehouseBonus": 0
         }
       }
     },

@@ -270,7 +270,7 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
 
     // ------------------------------------------------------------------ shared logic
 
-    protected double RoleValue(GameState s, int me, Role role)
+    protected virtual double RoleValue(GameState s, int me, Role role)
     {
         double v;
         switch (role)
