@@ -10,7 +10,7 @@ namespace PuertoRico.Engine.Strategies.RuleBased;
 /// rather than waiting for big loads.
 /// Parameters: <c>buildThreshold</c> (default 2.0: cheap buildings clear it), <c>tileCap</c> (default 4: stop choosing Settler once it owns that many tiles;
 /// 4-player sweeps: 8 gave 15%, 4 gave 29%), <c>smallValue</c> (default 8: value of the cheap early buildings; 8 or more behave the same),
-/// <c>roleCoinWeight</c> (default 1: value of one coin on a role card, and of the Prospector's coin, when choosing a role).
+/// <c>roleCoinWeight</c> (default 1 for 3 players, 2 for 4 players (analysis section 9): value of one coin on a role card, and of the Prospector's coin, when choosing a role).
 /// </summary>
 public sealed class CheapEngineStrategy : HeuristicStrategy
 {
@@ -27,7 +27,7 @@ public sealed class CheapEngineStrategy : HeuristicStrategy
     {
         _tileCap = (int)Param("tileCap", players, 4, 4);
         _smallValue = Param("smallValue", players, 8, 8);
-        _roleCoinWeight = Param("roleCoinWeight", players, 1, 1);
+        _roleCoinWeight = Param("roleCoinWeight", players, 1, 2);
     }
 
     private static bool Owns(GameState s, int me, int b) => s.BuildingOwned[me * B + b] != 0;

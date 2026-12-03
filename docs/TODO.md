@@ -6,7 +6,6 @@
 
 目前以 4 人局為主：3 人局的議題（調參、模型、實驗）一律先擱置，記在下方「擱置」。
 
-1. 【先討論】cheap-engine 的 `roleCoinWeight` 預設要不要改成 4 人局 2、3 人局 2.5（分析文件第 9 節：四桌勝率 +6～+14 個百分點，對 MCTS 的差距少約 26 個百分點）；改了之後 `tournaments/` 含 cheap-engine 的桌子、第 1、2 節與 README 的數字都要重跑。
 2. 【先討論】cheap-engine 其餘弱點（第 9 節）：貨爛掉太多（每局 4～5 桶，早買小倉庫或少生產靛藍）、小市場買了幾乎不賣、菸草／咖啡種植園不蓋工廠、建築只買到第 2 階、前期少選 Craftsman／Mayor；其他手寫策略的 `RoleCoinWeight` 也都只有 1～1.6，可用同樣方法（`tools/sparring`）各掃一次。
 3. 【先討論】手寫策略其他方向：corn-shipper 的玉米／Settler 估值偏低（只搶種植園的變體比它強，分析文件 7.4），可調高後重測；premium 避開被搶種植園的做法（前期不搶玉米的實驗沒有幫助）。
 4. 【先討論】MCTS 擴充（分析文件第 5、10.7、10.8 節）：加大模擬次數已量過，300 對 600 打平（49.2% 對 49.6%）、300 對 1200 只多 5.0 個百分點（不顯著、平均分 +1.4、時間 4 倍），搜尋大致飽和，瓶頸在價值模型；動作空間也沒有大到搜不動（建築師平均 8.6 個動作、每個動作約 47 次模擬，沒有動作完全沒被訪問）。剩下可做：(a) rollout 的職業選擇不再完全隨機（單純加偏好已證實較差，有希望的做法接近雙頭網路，證據弱，暫緩）；(b) 想要最強設定時 `simulations` 設 1200（4 倍時間換小幅度的可能進步）；(c) 搜尋樹重用在現有介面做不到（第 5 節）。
@@ -50,13 +49,14 @@
 
 ## 已知問題／限制
 
+- cheap-engine 4 人局 `roleCoinWeight` 預設改成 2（2026-12-03）：分析文件第 5、9 節、MCTS 對手含 cheap-engine 的對戰、`docs/models.md` 與 README 的模型勝率（同桌有 cheap-engine）都是舊預設 1 下量的，尚未重跑；沒有 `resolvedSeats` 的舊結果檔用凍結的 `ml/strategy-params.legacy.json`（cheap-engine 預設 1）補算，仍然正確。
 - 使用者電腦建置的 Dashboard 顯示 git commit 帶 `-dirty`（建置時有已追蹤但未提交的修改），原因還沒查（可能是改過的檔案、刪過內建設定檔、或 Windows 換行字元）；請使用者執行 `git status --short` 確認，若是換行字元可加 `.gitattributes`。
 - `wharf-rush` 在這份實作下偏弱（4 人局約 18%、3 人局約 39%）：Wharf 平均到第 9～10 回合才買到；MCTS 陪練（random 或 wharf-rush rollout）都不買 Wharf、也打贏它，目前沒有證據顯示 Wharf 太強（分析文件 7.2）；前期金幣來源的參數掃描在 4 人局沒有進步（7.1）。`wharf-premium`（菸草／咖啡籌錢）也沒有更強（7.5）。`corn-monopoly` 的搗亂效果已量化並拆成兩種手段（7.3、7.4：囤貨比搶種植園傷，且大部分落差只是多一個玉米玩家）。
 
 - Dashboard 的 ML UI 啟動在 Linux 驗證過（啟動、狀態、缺套件的錯誤訊息）；Windows 上已能啟動，但多個 Python 時曾裝錯地方（`No module named 'lightgbm'`），改成挑套件齊全的 Python 並印出修正指令後還沒在 Windows 實測。
 - Windows 上曾因編碼（cp950）讓對戰工作在寫紀錄時當掉（`UnicodeEncodeError`），已改成一律 UTF-8；修正後還沒在 Windows 實測。
 - 黃金樣本（`Tests/VersionTests.cs`）不含 MCTS，且只在 Linux 驗證過：Windows 上若 hash 不一致（浮點、不同的 .NET 版本）要先看是哪個案例，不要直接重產生 `golden.json`。RULES 案例同時涵蓋規則、亂數與 random 策略，三者分不開。
-- 版本控管清單（`docs/versions.json`）的規則版本與策略版本都只有基準 v1：11-13 以前的行為修改（Settler 同分順序、手寫策略第二準則等）沒有版本號，併入基準。沒有 `resolvedSeats` 的舊資料用凍結的 `ml/strategy-params.legacy.json` 補算完整參數（假設產生時的預設值與 v1 相同；11-13 之後預設值沒改過）。
+- 版本控管清單（`docs/versions.json`）的規則版本與策略版本都只有基準 v1：11-13 以前的行為修改（Settler 同分順序、手寫策略第二準則等）沒有版本號，併入基準。沒有 `resolvedSeats` 的舊資料用凍結的 `ml/strategy-params.legacy.json` 補算完整參數（假設產生時的預設值與 v1 相同；11-13 之後只有 cheap-engine 4 人局 `roleCoinWeight` 在 12-03 由 1 改成 2，凍結檔仍是 1，對舊資料正確）。
 - 配方 hash（`ml/fingerprint.py`）只在 Linux 驗證過；MLP 的 torch／numpy 兩個後端各算各的 hash。`train_lgbm` 的樹與執行緒數無關只用小資料驗證過（測試 `test_lightgbm_trees_do_not_depend_on_the_thread_count`），大資料與不同機器未驗證。
 - Windows 上長時間工作曾在約 10 分鐘後被誤判為「中斷」（心跳執行緒停止）：已改成重試、心跳不中斷，程序還在時改標「失聯」並暫停佇列；修正後還沒在 Windows 實測（失聯的程序偵測用 kernel32，只在 Linux 測過）。
 - 本機工作區 `ml/local/`（ML UI 的模型、設定、對戰紀錄，不進 git）與「設為正式模型／移到本機」只在 Linux 驗證過。

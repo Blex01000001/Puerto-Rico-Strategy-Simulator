@@ -31,7 +31,7 @@ random 的結果約等於各循環順序的平均，是對座位安排不偏的�
 
 兩兩比名次（列比欄的名次高的機率）：build 對 harbor 62%、premium 69%、corn 83%；harbor 對 premium 58%、corn 73%；premium 對 corn 68%——**階層很清楚：build > harbor > premium > corn**（rotate 的固定順序下看不到這個階層）。
 
-便宜引擎流（cheap-engine，第 5 節）加入後（cheap＋corn＋premium＋build）：
+便宜引擎流（cheap-engine，第 5 節）加入後（cheap＋corn＋premium＋build；下表是 `roleCoinWeight` 1 的舊預設，4 人局預設改成 2 後 cheap 50.5%／39.6、build 22.1%／35.1、corn 16.0%／30.3、premium 11.3%／30.2，100,008 局，其餘欄位未重算）：
 
 | 流派 | 勝率 | 平均分 | 前兩名比例 | 墊底比例 | 每局出貨次數 |
 |---|---|---|---|---|---|
@@ -186,7 +186,7 @@ MCTS 最常蓋的建築（取得率＠平均回合）：小靛藍工廠 94%＠4�
 動機：Wharf 的私船可把 1 種貨物全數出貨（無視容量與公家船），實際玩覺得太強，所以做成專用策略來驗證（`WharfRushStrategy`）。座位用 `balanced`，局數 10,008（4 人）／10,002（3 人），設定在 `tournaments/*wharf*`、`tournaments/*monopoly*`，調參在 `sweeps/round6/`。
 
 - **打法**：前期農玉米與靛藍／糖，種植園湊到 `wharfReadyTiles` 塊或到 `wharfReadyRound` 回合後，除了 Wharf 什麼都不買（拿 `quarryTarget` 個採石場折價、賣貨湊 9 元）；買到後私船永遠先裝最大的一堆貨，再買倉庫（讓大堆撐過船長階段）與 Harbor。不依賴 Harbor。
-- **對戰（預設參數，含糖優先的同分順序）**：4 人局與 corn／premium／harbor 同桌：wharf 19.0%、premium 32.3%、harbor 42.0%、corn 6.7%；與 build／cheap／harbor 同桌：wharf 16.1%、cheap 48.4%、harbor 27.2%、build 8.3%。3 人局與 corn／build 同桌：wharf 41.3%、build 34.4%、corn 24.3%（均分基準 33.3%；調過前期金幣來源，見 7.1）。（舊預設，靛藍優先：wharf 18.5%／18.1%／39.0%；本節與 7.3～7.5 的表格已用新預設重跑，種子與局數不變。）
+- **對戰（預設參數，含糖優先的同分順序）**：4 人局與 corn／premium／harbor 同桌：wharf 19.0%、premium 32.3%、harbor 42.0%、corn 6.7%；與 build／cheap／harbor 同桌：wharf 14.6%、cheap 54.8%、harbor 21.8%、build 8.8%（cheap 的 `roleCoinWeight` 4 人局預設改成 2 之後；之前 16.1%、48.4%、27.2%、8.3%）。3 人局與 corn／build 同桌：wharf 41.3%、build 34.4%、corn 24.3%（均分基準 33.3%；調過前期金幣來源，見 7.1）。（舊預設，靛藍優先：wharf 18.5%／18.1%／39.0%；本節與 7.3～7.5 的表格已用新預設重跑，種子與局數不變。）
 - **結論**：以這份實作，Wharf **沒有**強到失衡：4 人局低於均分（25%），3 人局高於均分。原因是 Wharf 太晚才買到：99% 的局最後都有蓋，但平均要到第 9～10 回合（金幣來源只有賣貨與角色獎勵，4 人局 9 元要等很久），私船只用得到後半場，已蓋 Wharf 的局勝率也只約 15%（沒蓋的局反而更高，因為那些局是被別的建築路線帶走）。
 - **調參**（`sweeps/round6/`）：`quarryTarget` 3 以上持平、0 明顯差（8.8%）；起跑條件 7 塊種植園以上平台；更早起跑（3～5 塊）較差。預設值：quarryTarget 3、wharfReadyTiles 7、wharfReadyRound 4 人 6／3 人 4。
 - **限制**：這是手寫啟發式的結果，不是 Wharf 強度的上限；MCTS 陪練的結論見 7.2。
@@ -257,8 +257,8 @@ MCTS 最常蓋的建築（取得率＠平均回合）：小靛藍工廠 94%＠4�
 | 桌子（balanced，10,008／10,002 局） | wharf-premium | 其他 |
 |---|---|---|
 | 4 人局：＋corn＋premium＋harbor | 22.5% | harbor 41.3%、premium 24.1%、corn 12.0% |
-| 4 人局：＋build＋cheap＋harbor | 4.0% | harbor 48.6%、cheap 41.4%、build 6.0% |
-| 4 人局：＋wharf-rush＋harbor＋cheap | 2.7% | cheap 59.0%、harbor 25.0%、wharf-rush 13.3% |
+| 4 人局：＋build＋cheap＋harbor | 4.4% | harbor 46.3%、cheap 41.3%、build 8.1% |
+| 4 人局：＋wharf-rush＋harbor＋cheap | 3.0% | cheap 60.9%、harbor 23.4%、wharf-rush 12.7% |
 | 3 人局：＋corn＋build | 14.5% | corn 69.6%、build 15.9% |
 | 3 人局：＋wharf-rush＋harbor | 15.3% | harbor 57.7%、wharf-rush 27.0% |
 
@@ -512,7 +512,7 @@ cheap-engine 的勝率（±0.6）：
 
 **結論**
 - cheap-engine 輸給 MCTS 的主因不是搜尋深度，而是一個估值錯誤：職業卡上的金幣被嚴重低估。只改這一個數字，MCTS 的勝率就少了約 26 個百分點。
-- `roleCoinWeight` 目前**預設仍是 1**（行為不變）；改預設會讓第 1、2 節所有含 cheap-engine 的數字都要重跑，待決定。
+- **預設已改（2026-12-03）：4 人局 `roleCoinWeight` 2**（不進策略版本：只改預設值，完整參數進 hash）；3 人局仍是 1（擱置）。4 人局含 cheap-engine 的四張 `tournaments/` 已重跑（第 1、7 節數字已更新，cheap 在 corn＋premium＋build 桌 37.5%→50.5%）；第 5、9 節、MCTS 對 cheap 的結果與模型對戰紀錄仍是舊預設（1）下量的。
 - 其餘弱點還在：調高後 cheap 爛掉的貨反而更多（4.9～5.4 桶），MCTS 仍是桌上勝率最高的一家。
 - 限制：MCTS 每桌只有 480 局（勝率誤差約 ±4 個百分點）；對手全是 cheap-engine，MCTS 的打法是「針對 cheap-engine」的回應；`tools/sparring` 的爛貨數是由狀態差推算（生產 − 出貨 − 賣出 − 期末剩餘）。
 

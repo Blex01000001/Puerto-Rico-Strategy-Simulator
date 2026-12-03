@@ -50,7 +50,7 @@
         "4": {
           "buildThreshold": 2,
           "randomTies": 0,
-          "roleCoinWeight": 1,
+          "roleCoinWeight": 2,
           "smallValue": 8,
           "tieBuild": "",
           "tieGood": "",
