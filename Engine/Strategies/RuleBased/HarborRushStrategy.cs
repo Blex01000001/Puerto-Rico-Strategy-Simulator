@@ -197,4 +197,7 @@ public sealed class HarborRushStrategy : HeuristicStrategy
             if (s.ShipLoad[i] == 0 && !used[i] && (best < 0 || s.ShipCap[i] > s.ShipCap[best])) best = i;
         if (best >= 0) used[best] = true;
     }
+
+    /// <summary>4 players: weight on role-card coins 1.5 times the base (coordinate-descent sweep, analysis section 9.3).</summary>
+    protected override double DefaultRoleCoinScale(int players) => players == 4 ? 1.5 : 1;
 }

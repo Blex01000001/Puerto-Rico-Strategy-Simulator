@@ -100,7 +100,10 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
             // experimental, off by default: equal top scores are broken at random in 1 = the Settler and Craftsman-bonus phases, 2 = every phase but Mayor,
             // 3 = the Settler phase only, 4 = the Craftsman bonus only
             // (default 0: the first action in engine order wins, the behaviour of every published result). docs/strategy-analysis.md section 8.
-            if (_parameters.ContainsKey("roleCoinScale")) _coinScale = StrategyRegistry.GetDouble(_parameters, "roleCoinScale", 1); // experimental: multiplies the strategy's own role-coin weight
+            // multiplies the strategy's own role-coin weight (analysis section 9.3); read only when a seat sets it or the strategy's default is not 1,
+            // so strategies that keep 1 add nothing to the recorded parameters
+            double defaultScale = DefaultRoleCoinScale(_players);
+            if (_parameters.ContainsKey("roleCoinScale") || DefaultRoleCoinScale(3) != 1 || DefaultRoleCoinScale(4) != 1) _coinScale = StrategyRegistry.GetDouble(_parameters, "roleCoinScale", defaultScale);
             _tieMode = (int)StrategyRegistry.GetDouble(_parameters, "randomTies", 0);
             _tieRng = Seed;
             _tie = TieBreakRules.From(_parameters, DefaultTieTile); // second criterion for equal scores (TieBreakRules); only the strategy's DefaultTieTile unless the seat sets tie* params
@@ -269,6 +272,9 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
 
     /// <summary>Extra weight on the coins lying on a role card.</summary>
     protected virtual double RoleCoinWeight(GameState s, int me) => 1.0;
+
+    /// <summary>Default for the <c>roleCoinScale</c> parameter (1 = the strategy's own weight unchanged).</summary>
+    protected virtual double DefaultRoleCoinScale(int players) => 1;
 
     /// <summary>The strategy's <see cref="RoleCoinWeight"/> times the experimental <c>roleCoinScale</c> (read only when a seat sets it, so the default adds nothing to the recorded parameters).</summary>
     private double CoinWeight(GameState s, int me) => RoleCoinWeight(s, me) * _coinScale;

@@ -160,4 +160,7 @@ public sealed class WharfRushStrategy : HeuristicStrategy
         }
         return 3 + 0.9 * total + 1;
     }
+
+    /// <summary>4 players: weight on role-card coins 2 times the base (coordinate-descent sweep, analysis section 9.3).</summary>
+    protected override double DefaultRoleCoinScale(int players) => players == 4 ? 2 : 1;
 }
