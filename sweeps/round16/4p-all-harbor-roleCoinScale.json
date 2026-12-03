@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "name": "4p-all-harbor-roleCoinScale",
+  "players": 4,
+  "games": 24000,
+  "seed": 1616,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "corn",
+      "strategy": "corn-shipper",
+      "params": {}
+    },
+    {
+      "id": "premium",
+      "strategy": "corn-to-premium",
+      "params": {}
+    },
+    {
+      "id": "harbor",
+      "strategy": "harbor-rush",
+      "params": {}
+    },
+    {
+      "id": "build",
+      "strategy": "build-first",
+      "params": {}
+    }
+  ],
+  "output": {},
+  "sweep": {
+    "target": "harbor",
+    "gamesPerPoint": 24000,
+    "parameters": {
+      "roleCoinScale": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ]
+    }
+  }
+}

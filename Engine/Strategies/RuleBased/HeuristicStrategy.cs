@@ -45,6 +45,7 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
     private readonly double _defaultThreshold4;
     private readonly double _defaultThreshold3;
     private int _players;
+    private double _coinScale = 1;
 
     /// <param name="defaultBuildThreshold">Default <c>buildThreshold</c> for 4 players (and for 3 when no 3-player value is given).</param>
     /// <param name="defaultBuildThreshold3p">Default <c>buildThreshold</c> for 3 players, when it differs.</param>
@@ -99,6 +100,7 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
             // experimental, off by default: equal top scores are broken at random in 1 = the Settler and Craftsman-bonus phases, 2 = every phase but Mayor,
             // 3 = the Settler phase only, 4 = the Craftsman bonus only
             // (default 0: the first action in engine order wins, the behaviour of every published result). docs/strategy-analysis.md section 8.
+            if (_parameters.ContainsKey("roleCoinScale")) _coinScale = StrategyRegistry.GetDouble(_parameters, "roleCoinScale", 1); // experimental: multiplies the strategy's own role-coin weight
             _tieMode = (int)StrategyRegistry.GetDouble(_parameters, "randomTies", 0);
             _tieRng = Seed;
             _tie = TieBreakRules.From(_parameters, DefaultTieTile); // second criterion for equal scores (TieBreakRules); only the strategy's DefaultTieTile unless the seat sets tie* params
@@ -263,10 +265,13 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
     }
 
     /// <summary>Prospector (4 players only): one coin and nothing else.</summary>
-    protected virtual double ProspectorRoleValue(GameState s, int me) => 1.0 * RoleCoinWeight(s, me);
+    protected virtual double ProspectorRoleValue(GameState s, int me) => 1.0 * CoinWeight(s, me);
 
     /// <summary>Extra weight on the coins lying on a role card.</summary>
     protected virtual double RoleCoinWeight(GameState s, int me) => 1.0;
+
+    /// <summary>The strategy's <see cref="RoleCoinWeight"/> times the experimental <c>roleCoinScale</c> (read only when a seat sets it, so the default adds nothing to the recorded parameters).</summary>
+    private double CoinWeight(GameState s, int me) => RoleCoinWeight(s, me) * _coinScale;
 
     // ------------------------------------------------------------------ shared logic
 
@@ -283,7 +288,7 @@ public abstract class HeuristicStrategy : IStrategy, IScoreExplainer, IResolvesP
             case Role.Prospector: v = ProspectorRoleValue(s, me); break;
             default: v = TraderRoleValue(s, me); break;
         }
-        return v + s.RoleCoins[(int)role] * RoleCoinWeight(s, me);
+        return v + s.RoleCoins[(int)role] * CoinWeight(s, me);
     }
 
     private double BuilderRoleValue(GameState s, int me)
