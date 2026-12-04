@@ -219,7 +219,12 @@ summary { cursor: pointer; font-weight: 500; }
     captain: [['出貨靛藍', [-0.5, 0, 2, 0]], ['出貨糖', [0, 0, 1, 0]], ['不出貨', [0, 0, 0, 0]]],
     trader: [['賣玉米', [0, 0, 1, 0]], ['賣靛藍', [-0.5, 0, 2, 0]], ['不賣', [0, 0, 0, 0]]],
   };
-  const ACTOR = [0, 0, 1, 2, 3]; // seat that chooses at depth 0..4 (depth 4 is a leaf here)
+  const A4 = {
+    builder: [['蓋 Tobacco Storage', [0, -0.5, 0, 2]], ['蓋 Hospice', [0, 0, 0, 1]], ['不蓋', [0, 0, 0, 0]]],
+    captain: [['出貨咖啡', [0, 0, -0.5, 2.5]], ['出貨玉米', [0, 0, 0, 1]], ['不出貨', [0, 0, 0, 0]]],
+    trader: [['賣糖', [0, 0, 0, 1]], ['賣咖啡', [0, -0.5, 0, 2]], ['不賣', [0, 0, 0, 0]]],
+  };
+  const ACTOR = [0, 0, 1, 2, 3, 3]; // seat that chooses at depth 0..5 (depth 5 is a leaf here: one full round A, A, B, C, D)
 
   const $ = (id) => document.getElementById(id);
   const el = { prev: $('bPrev'), step: $('bStep'), fin: $('bFinish'), r10: $('bRun10'), r100: $('bRun100'), reset: $('bReset'),
@@ -252,6 +257,7 @@ summary { cursor: pointer; font-weight: 500; }
     if (n.depth === 1) return A1[n.role].map(([label, v]) => ({ label, eff: mkA(v) }));
     if (n.depth === 2) return A2[n.role].map(([label, eff]) => ({ label, eff }));
     if (n.depth === 3) return A3[n.role].map(([label, eff]) => ({ label, eff }));
+    if (n.depth === 4) return A4[n.role].map(([label, eff]) => ({ label, eff }));
     return [];
   }
   function mk(parent, act) {
@@ -485,8 +491,9 @@ summary { cursor: pointer; font-weight: 500; }
     for (const k of Object.keys(A1)) for (const [l, v] of A1[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → A ${l}</td><td>${effTxt(mkA(v))}</td></tr>`);
     for (const k of Object.keys(A2)) for (const [l, e] of A2[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → … → B ${l}</td><td>${effTxt(e)}</td></tr>`);
     for (const k of Object.keys(A3)) for (const [l, e] of A3[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → … → C ${l}</td><td>${effTxt(e)}</td></tr>`);
+    for (const k of Object.keys(A4)) for (const [l, e] of A4[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → … → D ${l}</td><td>${effTxt(e)}</td></tr>`);
     el.answer.innerHTML = `<p class="muted">每個座位的期望終局分 = ${BASE} + 路線上所有效果的總和；實際分數再加雜訊 σ=${SD}。效果相對於雜訊很小，所以單次 rollout 幾乎看不出差別，要靠很多次模擬的平均。` +
-      `A 的最佳路線：選建築師（+2）、蓋 Small Market（+1），再看 B 的回應（Indigo Plant 會讓 A −1.5）和 C 的回應（Coffee Roaster 會讓 A −0.5）。</p>` +
+      `A 的最佳路線：選建築師（+2）、蓋 Small Market（+1），再看 B 的回應（Indigo Plant 會讓 A −1.5）、C 的回應（Coffee Roaster 會讓 A −0.5）和 D 的回應（對 A 沒有效果）。</p>` +
       `<div class="tw"><table><tr><th>路線上的一步</th><th>期望分效果</th></tr>${rows.join('')}</table></div>`;
   }
 
