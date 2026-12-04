@@ -48,20 +48,23 @@ public sealed class TraceSim
 /// <summary>
 /// Every simulation of one MCTS decision, enough to rebuild the tree and to show each simulation step by step (display only, never read by
 /// strategies). Recording is off unless a replay asks for it (<see cref="ISearchTracer"/>); it uses no random numbers, so the search
-/// is the same with and without it.
+/// is the same with and without it. <c>Simulations</c> is how many were run; <c>BaseSimulations</c> is what the strategy is set to (more only with
+/// <see cref="SearchTraceTarget.ExtraSimulations"/>; the first <c>BaseSimulations</c> are exactly the real decision's).
 /// </summary>
 public sealed record SearchTrace(
-    int Seat, int Players, int Simulations, double Exploration, bool UsesModel, int LeafRollout, int RolloutRounds,
+    int Seat, int Players, int Simulations, int BaseSimulations, double Exploration, bool UsesModel, int LeafRollout, int RolloutRounds,
     IReadOnlyList<TraceNode> Nodes, IReadOnlyList<TraceSim> Sims);
 
-/// <summary>Which search to record: the <see cref="Index"/>-th search (counted from 0) of the strategy at table seat <see cref="Seat"/>.</summary>
-public readonly record struct SearchTraceTarget(int Seat, int Index);
+/// <summary>Which search to record: the <see cref="Index"/>-th search (counted from 0) of the strategy at table seat <see cref="Seat"/>, run <see cref="ExtraSimulations"/> simulations longer than set (what-if; the game is stopped right after).</summary>
+public readonly record struct SearchTraceTarget(int Seat, int Index, int ExtraSimulations = 0);
 
 /// <summary>Optional: a strategy that can record the simulations of one chosen search (replay only).</summary>
 public interface ISearchTracer
 {
     /// <summary>Index of the search to record, counting only searches that really ran (a decision with a single legal action is not one); -1 = none.</summary>
     int TraceSearchIndex { get; set; }
+    /// <summary>Simulations added to the traced search only (the first ones are the same as without).</summary>
+    int TraceExtraSimulations { get; set; }
     /// <summary>Trace of the latest <c>ChooseAction</c> call; null unless that call was the one asked for.</summary>
     SearchTrace? LastTrace { get; }
 }

@@ -14,10 +14,11 @@ public static class SearchTraceCapture
     /// <summary>
     /// The trace of the <paramref name="searchIndex"/>-th search (from 0, only searches that ran) of table seat <paramref name="seat"/> in game
     /// <paramref name="gameIndex"/>; null when the game has no such search.
+    /// <paramref name="extraSimulations"/> runs the search that many simulations longer than set (the first ones are the real ones).
     /// </summary>
-    public static SearchTrace? Capture(SimulationConfig cfg, int gameIndex, int seat, int searchIndex)
+    public static SearchTrace? Capture(SimulationConfig cfg, int gameIndex, int seat, int searchIndex, int extraSimulations = 0)
     {
-        var sink = new CaptureSink(new SearchTraceTarget(seat, searchIndex));
+        var sink = new CaptureSink(new SearchTraceTarget(seat, searchIndex, extraSimulations));
         GameRunner.Play(cfg, gameIndex, sink);
         return sink.Trace;
     }

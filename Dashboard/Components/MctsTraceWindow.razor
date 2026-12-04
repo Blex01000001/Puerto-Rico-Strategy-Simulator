@@ -24,11 +24,20 @@
             <button class="secondary" type="button" @onclick="@(() => Go(total * 3))" disabled="@(pos >= total * 3)">@L.T("tw.to_end")</button>
             <button class="secondary" type="button" @onclick="@(() => Go(0))" disabled="@(pos == 0)">@L.T("tw.to_start")</button>
         </div>
+        <div class="twin-bar twin-extra">
+            <span class="note">@L.T("tw.extra.label", Trace.BaseSimulations, total)</span>
+            @foreach (int n in new[] { 100, 500, 2000 })
+            {
+                int add = n;
+                <button class="secondary" type="button" title="@L.T("tw.extra.title")" @onclick="@(() => OnExtend.InvokeAsync(add))" disabled="@Busy">@L.T("tw.extra.add", add)</button>
+            }
+            @if (Busy) { <span class="note">@L.T("tw.loading")</span> }
+        </div>
         <div class="twin-body">
             <p class="note">@L.T("tw.progress", completed, total, NextStageLabel())</p>
             <p class="note">@L.T("tw.keys")</p>
 
-            <h3>@(ex == null ? L.T("tw.sim_no", total) : L.T("tw.sim_no", simIndex + 1))</h3>
+            <h3>@(ex == null ? L.T("tw.sim_no", total) : L.T("tw.sim_no", simIndex + 1))@if (ex != null && simIndex >= Trace.BaseSimulations) { <span class="tag-new" title="@L.T("tw.extra.beyond_title")">@L.T("tw.extra.beyond")</span> }</h3>
             <div class="twin-card @(stage >= 1 ? "" : "off")">
                 <h4>@L.T("tw.stage.0")</h4>
                 @if (ex == null || stage < 1) { <p class="note">@L.T("tw.pending")</p> }
@@ -73,6 +82,8 @@
 
             <h3>@L.T("tw.root.title")</h3>
             @RootCard()
+            <h3>@L.T("tw.traj.title")</h3>
+            @TrajectoryCard()
         </div>
     }
 </div>
@@ -87,6 +98,9 @@
     [Parameter] public SearchSummary? Summary { get; set; }
     [Parameter] public Func<int, string>? SeatNameOf { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Asks the page for a trace with this many more simulations than now (the game is played again, so it takes a few seconds).</summary>
+    [Parameter] public EventCallback<int> OnExtend { get; set; }
+    [Parameter] public bool Busy { get; set; }
 
     private sealed record Row(int Id, int Depth, bool HasKids, bool Open, bool OnPath, bool IsNew, string? Untried, int More = 0, int MoreVisits = 0);
 
@@ -99,15 +113,19 @@
     private HashSet<int> pathIds = new();
     private int pos, stage, simIndex, completed, total;
     private bool minimized;
+    private int[] traj = Array.Empty<int>();
 
     protected override void OnParametersSet()
     {
         if (ReferenceEquals(current, Trace)) return;
+        // a longer search of the same decision starts with the same simulations: stay where the viewer was
+        bool extended = current != null && Trace.Seat == current.Seat && Trace.BaseSimulations == current.BaseSimulations && Trace.Sims.Count >= current.Sims.Count
+            && current.Sims.Count > 0 && Trace.Sims[current.Sims.Count - 1].Path.AsSpan().SequenceEqual(current.Sims[^1].Path);
         current = Trace;
         names = new TraceActionNames(L, Trace, Before);
         total = Trace.Sims.Count;
-        pos = 0;
-        toggled.Clear();
+        traj = SearchTraceTree.ChoiceTrajectory(Trace);
+        if (!extended) { pos = 0; toggled.Clear(); }
         Recompute();
     }
 
@@ -296,6 +314,37 @@
             {
                 <p class="note">@(MatchesSummary(tree) ? L.T("tw.root.match", total) : L.T("tw.root.mismatch"))</p>
             }
+        }
+    </div>;
+
+    private RenderFragment TrajectoryCard() => @<div>
+        @{
+            int baseN = Math.Min(Trace.BaseSimulations, total);
+            int orig = traj[baseN], last = traj[^1];
+            var changes = new List<int>();   // simulation numbers (1-based) after which the choice became another action
+            for (int i = 1; i <= total; i++) if (traj[i] != traj[i - 1] && traj[i - 1] >= 0) changes.Add(i);
+        }
+        <p class="note">@L.T("tw.traj.note")</p>
+        @if (total > baseN)
+        {
+            <p class="note"><strong>@(orig == last ? L.T("tw.traj.same", baseN, names!.Name(orig), total) : L.T("tw.traj.changed", baseN, names!.Name(orig), total, names!.Name(last)))</strong></p>
+        }
+        @if (changes.Count == 0)
+        {
+            <p class="note">@L.T("tw.traj.stable", names!.Name(last))</p>
+        }
+        else
+        {
+            <p class="note">@L.T("tw.traj.lastchange", changes[^1], names!.Name(traj[changes[^1]]), changes.Count)</p>
+            <div class="tablewrap"><table class="data">
+                <thead><tr><th>@L.T("tw.traj.th.sim")</th><th class="left">@L.T("tw.traj.th.choice")</th></tr></thead>
+                <tbody>
+                @foreach (int c in changes.AsEnumerable().Reverse().Take(12))
+                {
+                    <tr class="@(c > Trace.BaseSimulations ? "chosen" : "")"><td>@c@(c > Trace.BaseSimulations ? " ·" + L.T("tw.extra.beyond") : "")</td><td class="left">@names!.Name(traj[c])</td></tr>
+                }
+                </tbody>
+            </table></div>
         }
     </div>;
 

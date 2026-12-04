@@ -18,7 +18,7 @@
 - 實驗參數 `randomTies`（預設 0；1＝開拓者＋工匠額外貨物、2＝市長以外所有階段、3＝只有開拓者、4＝只有工匠額外貨物，同分時隨機）。
 - `Mcts/MctsStrategy.cs`：UCT，`params.simulations`／`rolloutStrategy`／`rolloutRounds`／`exploration`／`valueModel`（葉節點改用模型估值）／`leafRollout`（有模型且 4 人局預設 `MctsStrategy.DefaultLeafRollout`＝40，其他情況 0；實作是 `IResolvesParameters`，要知道人數才讀；改預設要同步 `ml/fingerprint.py` 的 `DEFAULT_LEAF_ROLLOUT`，測試會比對）。
 - `Mcts/FeatureSets.cs`（`FeatureSet` 抽象類別＋`FeatureSets` 登錄：`All`、`Latest`、`Get(版本)`、`Find(名稱)`；`LatestVersion` 常數給 `ml/fingerprint.py` 讀）、`Mcts/FeaturesV1.cs`（版本 1，430 個特徵，**凍結**）、`Mcts/FeaturesV2.cs`（版本 2 ＝ 版本 1 原樣＋82 個衍生特徵：各職業被誰選走、每個座位能出貨／能賣／能蓋／能生產多少…）；局面特徵都從某座位視角、全部小整數。`Mcts/ValueModel.cs`（`IValueModel`：LightGBM 文字模型與 MLP JSON 的純 C# 推論，依路徑快取；`ValueModels.Resolve`：相對路徑找不到時往目前目錄與程式目錄的上層找）。
-- `Strategies/SearchTrace.cs`：回放「逐步看搜尋」用的日誌（`SearchTrace`＝節點表 `TraceNode`＋每次模擬 `TraceSim`：走過的節點路徑、新增的節點、葉節點怎麼估值 `TraceLeaf`、四個座位的報酬／分數／名次）、`SearchTraceTarget`（座位＋該座位第幾次搜尋）、`ISearchTracer`（`MctsStrategy` 實作；記錄預設關閉、不用亂數、不影響選擇，有測試鎖住）。只有 `IGameEventSink.TraceTarget` 指定時才記，大量模擬不受影響。
+- `Strategies/SearchTrace.cs`：回放「逐步看搜尋」用的日誌（`SearchTrace`＝節點表 `TraceNode`＋每次模擬 `TraceSim`：走過的節點路徑、新增的節點、葉節點怎麼估值 `TraceLeaf`、四個座位的報酬／分數／名次）、`SearchTraceTarget`（座位＋該座位第幾次搜尋）、`ISearchTracer`（`MctsStrategy` 實作；記錄預設關閉、不用亂數、不影響選擇，有測試鎖住）。`TraceTarget.ExtraSimulations` 讓被追蹤的那次搜尋多跑 N 次（前面的模擬不變；`SearchTrace.BaseSimulations` 是設定次數）；`SearchSummary.AvgDepth`／`MaxDepth` 是搜尋深度。只有 `IGameEventSink.TraceTarget` 指定時才記，大量模擬不受影響。
 - 選用介面（都在 `IDecisionExplainer.cs`）：`IDecisionExplainer`（MCTS 回報 `SearchSummary` → `IGameEventSink.OnSearch`）、`IScoreExplainer`（手寫策略回報每個動作的分數 → `OnScores`；`RecordScores` 只有回放 sink 會由 `GameRunner` 打開，不影響大量模擬與選擇結果）。
 
 **`Simulation/`**

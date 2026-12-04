@@ -43,6 +43,16 @@
       "meaning": "給人看的產品版本（SemVer）：新增功能、策略、輸出欄位加次版本，不影響結果的修正加修訂版本；規則版本或策略版本加 1 時至少加次版本。不進任何 hash；追溯用 git commit（結果檔與資料的 engineCommit）。",
       "bump": "新增功能、策略、輸出欄位，或規則版本、策略版本加 1 時更新。",
       "entries": [
+                {
+          "version": "1.5.0",
+          "date": "2026-12-04",
+          "changes": [
+            "MCTS 搜尋摘要（SearchSummary）新增平均搜尋深度與最深層（AvgDepth、MaxDepth，回放頁摘要標題列顯示）。",
+            "「逐步看搜尋」可繼續模擬超出設定次數（假設情境）：SearchTraceTarget.ExtraSimulations、SearchTrace.BaseSimulations、SearchTraceCapture.Capture 的 extraSimulations 參數；前面的模擬與真實決策逐一相同，對局與其他結果不變。新增 SearchTraceTree.ChoiceTrajectory（選擇隨模擬次數的變化）。",
+            "決策邏輯與規則都沒變：mcts 策略版本不加，hash 與舊資料不受影響。"
+          ],
+          "commit": ""
+        },
         {
           "version": "1.4.0",
           "date": "2026-12-04",

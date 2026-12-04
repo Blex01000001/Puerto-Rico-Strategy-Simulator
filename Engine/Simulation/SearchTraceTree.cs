@@ -105,6 +105,32 @@ public sealed class SearchTraceTree
         return best;
     }
 
+    /// <summary>
+    /// The root action the search would pick after 0, 1, 2 … simulations (index = simulations done; node id of the root child, -1 before the first): most visits,
+    /// ties by the acting seat's mean reward, as in <see cref="RootChoice"/>. One pass over the log.
+    /// </summary>
+    public static int[] ChoiceTrajectory(SearchTrace trace)
+    {
+        var visits = new int[trace.Nodes.Count];
+        var reward = new double[trace.Nodes.Count];
+        var kids = new List<int>();
+        var result = new int[trace.Sims.Count + 1];
+        result[0] = -1;
+        for (int i = 0; i < trace.Sims.Count; i++)
+        {
+            var sim = trace.Sims[i];
+            int kid = sim.Path[1];
+            if (visits[kid] == 0) kids.Add(kid);
+            visits[kid]++;
+            reward[kid] += sim.Reward[trace.Seat];
+            int best = kids[0];
+            foreach (int k in kids)
+                if (visits[k] > visits[best] || (visits[k] == visits[best] && reward[k] / visits[k] > reward[best] / visits[best])) best = k;
+            result[i + 1] = best;
+        }
+        return result;
+    }
+
     /// <summary>Explanation of simulation number <see cref="Done"/> (the next one to apply); null when all were applied.</summary>
     public SimExplanation? ExplainNext()
     {

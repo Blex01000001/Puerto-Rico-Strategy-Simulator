@@ -10,7 +10,9 @@ namespace PuertoRico.Engine.Strategies;
 /// <param name="RolloutRounds">Rounds played after the tree before the players are ranked by points (0 = to the end of the game).</param>
 /// <param name="ValueModel">File name of the value model that values the leaves ("" = rollouts); then <paramref name="RolloutRounds"/> is unused.</param>
 /// <param name="LeafRollout">With a value model: decisions of the rollout strategy played before the model values the leaf.</param>
-public sealed record SearchSummary(int Simulations, IReadOnlyList<SearchSummary.Entry> Actions, double Exploration = 0, string RolloutStrategy = "", int RolloutRounds = 0, string ValueModel = "", int LeafRollout = 0)
+/// <param name="AvgDepth">Mean number of tree decisions (nodes below the root, every seat's) a simulation walked before its leaf (0 when unknown).</param>
+/// <param name="MaxDepth">Deepest tree node any simulation reached (0 when unknown).</param>
+public sealed record SearchSummary(int Simulations, IReadOnlyList<SearchSummary.Entry> Actions, double Exploration = 0, string RolloutStrategy = "", int RolloutRounds = 0, string ValueModel = "", int LeafRollout = 0, double AvgDepth = 0, int MaxDepth = 0)
 {
     /// <summary>z value used to call a difference between two mean rewards "more than noise" (about 87 %).</summary>
     public const double NoiseZ = 1.5;

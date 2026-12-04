@@ -95,7 +95,10 @@ public static class GameRunner
             foreach (var st in strategies)
                 if (st is IScoreExplainer ex) ex.RecordScores = true;
         if (sink.Enabled && sink.TraceTarget is { } target && target.Seat >= 0 && target.Seat < strategies.Length && strategies[target.Seat] is ISearchTracer tracer)
+        {
             tracer.TraceSearchIndex = target.Index;
+            tracer.TraceExtraSimulations = target.ExtraSimulations;
+        }
 
         var state = Setup.NewGame(gameSeed, cfg.Limits.MaxRounds, cfg.Players);
         var legal = new List<GameAction>(32);

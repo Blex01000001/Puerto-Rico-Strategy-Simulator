@@ -44,6 +44,8 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
     private IStrategy[]? _rollout;
     private readonly List<GameAction> _legal = new(32);
     private int _searchCount;
+    private long _depthSum;
+    private int _depthMax;
     private TraceBuilder? _tb;
 
     private sealed class Node
@@ -88,6 +90,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
     }
 
     public int TraceSearchIndex { get; set; } = -1;
+    public int TraceExtraSimulations { get; set; }
     public SearchTrace? LastTrace { get; private set; }
 
     public MctsStrategy(IReadOnlyDictionary<string, JsonElement> parameters, ulong seed)
@@ -129,7 +132,10 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
 
         var root = new Node();
         _tb = TraceSearchIndex == _searchCount++ ? new TraceBuilder(root) : null;
-        for (int i = 0; i < _simulations; i++)
+        int sims = _tb != null ? _simulations + Math.Max(0, TraceExtraSimulations) : _simulations;
+        _depthSum = 0;
+        _depthMax = 0;
+        for (int i = 0; i < sims; i++)
         {
             var s = state.Clone();
             s.ReseedRng(Rng.Next(ref _rng));
@@ -138,7 +144,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
 
         if (_tb != null)
         {
-            LastTrace = new SearchTrace(state.Actor, state.PlayerCount, _simulations, _exploration, _value != null, _leafRollout, _rolloutRounds, _tb.Nodes, _tb.Sims);
+            LastTrace = new SearchTrace(state.Actor, state.PlayerCount, sims, _simulations, _exploration, _value != null, _leafRollout, _rolloutRounds, _tb.Nodes, _tb.Sims);
             _tb = null;
         }
 
@@ -162,7 +168,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
             entries.Add(new SearchSummary.Entry(a, (int)visits, mean, k < 0 ? null : PrincipalLine(root.Kids[k]), winRate, stdError));
             if (visits > bestVisits || (visits == bestVisits && mean > bestMean)) { best = a; bestVisits = visits; bestMean = mean; }
         }
-        LastSearch = new SearchSummary(_simulations, entries, _exploration, _rolloutName, _rolloutRounds, _valueName, _leafRollout);
+        LastSearch = new SearchSummary(sims, entries, _exploration, _rolloutName, _rolloutRounds, _valueName, _leafRollout, (double)_depthSum / sims, _depthMax);
         return best;
     }
 
@@ -239,6 +245,8 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
         }
 
         bool terminalInTree = s.IsOver;
+        _depthSum += path.Count - 1;
+        if (path.Count - 1 > _depthMax) _depthMax = path.Count - 1;
 
         // rollout (with a value model: only leafRollout decisions, then the model values the leaf)
         var buf = new List<GameAction>(32);

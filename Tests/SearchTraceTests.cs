@@ -158,4 +158,44 @@ public class SearchTraceTests
             Assert.Equal(entry.MeanReward, tree.Nodes[k].Mean(trace.Seat), 9);
         }
     }
+
+    [Fact]
+    public void Extra_simulations_keep_the_first_ones_identical_and_depth_matches_the_trace()
+    {
+        var cfg = Config(30);
+        var plain = new Sink();
+        GameRunner.Play(cfg, 1, plain);
+        int index = 3;
+        var baseTrace = SearchTraceCapture.Capture(cfg, 1, 0, index)!;
+        var longer = SearchTraceCapture.Capture(cfg, 1, 0, index, 25)!;
+        Assert.Equal(30, baseTrace.BaseSimulations);
+        Assert.Equal(55, longer.Simulations);
+        Assert.Equal(30, longer.BaseSimulations);
+        Assert.Equal(55, longer.Sims.Count);
+        for (int i = 0; i < 30; i++)
+        {
+            Assert.Equal(baseTrace.Sims[i].Path, longer.Sims[i].Path);
+            Assert.Equal(baseTrace.Sims[i].Reward, longer.Sims[i].Reward);
+        }
+        // summary depth = what the log says
+        var sink = new Sink(new SearchTraceTarget(0, index), stop: true);
+        GameRunner.Play(cfg, 1, sink);
+        var summary = sink.Searches[index];
+        Assert.Equal(baseTrace.Sims.Average(x => x.Path.Length - 1), summary.AvgDepth, 9);
+        Assert.Equal(baseTrace.Sims.Max(x => x.Path.Length - 1), summary.MaxDepth);
+        Assert.Equal(plain.Searches[index].AvgDepth, summary.AvgDepth);
+    }
+
+    [Fact]
+    public void Choice_trajectory_ends_at_the_root_choice()
+    {
+        var trace = SearchTraceCapture.Capture(Config(30), 1, 0, 3, 20)!;
+        var traj = SearchTraceTree.ChoiceTrajectory(trace);
+        Assert.Equal(trace.Sims.Count + 1, traj.Length);
+        Assert.Equal(-1, traj[0]);
+        var tree = SearchTraceTree.Build(trace, trace.Sims.Count);
+        Assert.Equal(tree.RootChoice(), traj[^1]);
+        var mid = SearchTraceTree.Build(trace, 17);
+        Assert.Equal(mid.RootChoice(), traj[17]);
+    }
 }

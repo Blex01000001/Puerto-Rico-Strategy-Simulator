@@ -91,7 +91,8 @@
     @if (trace != null && traceStep >= 0 && traceStep < events.Count)
     {
         <MctsTraceWindow Trace="trace" Before="snaps[traceStep]" Summary="searches[traceStep]" SeatNameOf="@((Func<int, string>)SeatNameFn)"
-                         Title="@L.T("tw.title", traceStep, events[traceStep].Seat + 1, SeatNameFn(events[traceStep].Seat))" OnClose="CloseTrace" />
+                         Title="@L.T("tw.title", traceStep, events[traceStep].Seat + 1, SeatNameFn(events[traceStep].Seat))" OnClose="CloseTrace"
+                         OnExtend="ExtendTrace" Busy="traceLoading" />
     }
 
     <h2>@L.T("rp.h.log", shown.Count, events.Count)</h2>
@@ -137,7 +138,7 @@
     private int traceStep = -1;
     private bool traceLoading;
     private string? traceMessage;
-    private readonly Dictionary<int, PuertoRico.Engine.Strategies.SearchTrace> traceCache = new();
+    private readonly Dictionary<(int Step, int Extra), PuertoRico.Engine.Strategies.SearchTrace> traceCache = new();
     private string SeatNameFn(int seat) => record == null || cfg == null ? "" : Palette.DisplayName(cfg.Seats.First(s => s.Id == record.Players.First(p => p.Seat == seat).SeatId).Strategy);
     private string SeatName(int seat) => SeatNameFn(seat);
     private GameAction ParseAction(int i) => actions[i];
@@ -192,23 +193,26 @@
 
     private void CloseTrace() { trace = null; traceStep = -1; }
 
-    private async Task OpenTrace(int s)
+    private Task ExtendTrace(int more) =>
+        trace == null ? Task.CompletedTask : OpenTrace(traceStep, trace.Sims.Count - trace.BaseSimulations + more);
+
+    private async Task OpenTrace(int s, int extra = 0)
     {
         if (cfg == null || record == null || s < 0 || s >= events.Count || searches[s] == null) return;
         traceMessage = null;
-        if (traceCache.TryGetValue(s, out var cached)) { trace = cached; traceStep = s; return; }
+        if (traceCache.TryGetValue((s, extra), out var cached)) { trace = cached; traceStep = s; return; }
         int seat = events[s].Seat, nth = 0;
         for (int j = 0; j < s; j++) if (events[j].Seat == seat && searches[j] != null) nth++; // which search of this seat it is
         var c = cfg; int game = record.Index;
         traceLoading = true; StateHasChanged();
         try
         {
-            var t = await Task.Run(() => SearchTraceCapture.Capture(c, game, seat, nth));
+            var t = await Task.Run(() => SearchTraceCapture.Capture(c, game, seat, nth, extra));
             if (t == null) { traceMessage = L.T("tw.no_trace"); }
             else
             {
                 if (traceCache.Count >= 3) traceCache.Remove(traceCache.Keys.First());
-                traceCache[s] = t; trace = t; traceStep = s;
+                traceCache[(s, extra)] = t; trace = t; traceStep = s;
             }
         }
         finally { traceLoading = false; }

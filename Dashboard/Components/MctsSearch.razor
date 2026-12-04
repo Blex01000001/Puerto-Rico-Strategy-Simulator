@@ -22,6 +22,7 @@
                     <span class="chip" title="@L.T("ms.rounds_title")">@(Search.RolloutRounds == 0 ? L.T("ms.to_end") : L.T("ms.rounds", Search.RolloutRounds))</span>
                 }
             }
+            @if (Search.MaxDepth > 0) { <span class="chip" title="@L.T("ms.depth_title")">@L.T("ms.depth", Search.AvgDepth.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), Search.MaxDepth)</span> }
             @if (Search.Exploration > 0) { <span class="chip" title="@L.T("ms.explore_title")">@L.T("ms.explore", Search.Exploration.ToString("0.##"))</span> }
         </div>
         <div class="mctslegend">

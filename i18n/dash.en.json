@@ -1024,5 +1024,20 @@
   "tw.root.none": "No simulation yet.",
   "tw.root.match": "After all {0} simulations the root matches the search summary above: every action has the same visits and mean reward.",
   "tw.root.mismatch": "After all simulations the root differs from the search summary above — please report this.",
-  "tw.th.visits": "Visits"
+  "tw.th.visits": "Visits",
+  "ms.depth": "Depth avg {0} · max {1}",
+  "ms.depth_title": "How deep the simulations walked into the tree (decisions of every seat below the root, before the leaf was valued). Deeper = the search looked further ahead on its best lines; all simulations stopping at 1–2 means it mostly compared the first move.",
+  "tw.extra.label": "Set simulations: {0} · shown: {1}. Keep simulating (what-if, does not change the game):",
+  "tw.extra.add": "+{0} more",
+  "tw.extra.title": "Plays the game again up to this decision and lets this search run longer (a few seconds). The first simulations stay identical.",
+  "tw.extra.beyond": "beyond the set count",
+  "tw.extra.beyond_title": "This simulation was not part of the real decision.",
+  "tw.traj.title": "How the choice changes with more simulations",
+  "tw.traj.note": "The action with the most visits (ties: higher mean) after each simulation count. A row = the simulation after which the choice switched.",
+  "tw.traj.same": "After the set {0} simulations the choice was “{1}”; after {2} it is still the same.",
+  "tw.traj.changed": "After the set {0} simulations the choice was “{1}”; after {2} it would be “{3}” instead.",
+  "tw.traj.stable": "The choice was “{0}” from the first switch on; it never changed.",
+  "tw.traj.lastchange": "The last switch was after simulation {0} (to “{1}”); {2} switch(es) in total.",
+  "tw.traj.th.sim": "After simulation",
+  "tw.traj.th.choice": "Choice became"
 }
