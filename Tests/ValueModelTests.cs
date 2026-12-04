@@ -138,7 +138,7 @@ public class ValueModelTests
     [Fact]
     public void Mcts_with_a_version_1_model_plays_the_same_games_as_before_feature_sets_existed()
     {
-        Assert.Equal("FE6815BC26FB5C8F", V1ModelGamesHash()); // re-recorded for rules revision 2 (games change with the rules; a feature-set change alone must not change it)
+        Assert.Equal("F862766D8A34CDCE", V1ModelGamesHash()); // re-recorded for rules revision 2 and for the cheap-engine 4p defaults (roleCoinWeight 3, round 14 parameters) (games change with the rules and the opponents; a feature-set change alone must not change it)
     }
 
     [Fact]

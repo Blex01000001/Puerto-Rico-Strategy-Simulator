@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "name": "4p-cheap-corn-premium-build-stockPenalty",
+  "players": 4,
+  "games": 24000,
+  "seed": 1515,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "cheap",
+      "strategy": "cheap-engine",
+      "params": {}
+    },
+    {
+      "id": "corn",
+      "strategy": "corn-shipper",
+      "params": {}
+    },
+    {
+      "id": "premium",
+      "strategy": "corn-to-premium",
+      "params": {}
+    },
+    {
+      "id": "build",
+      "strategy": "build-first",
+      "params": {}
+    }
+  ],
+  "sweep": {
+    "target": "cheap",
+    "gamesPerPoint": 24000,
+    "parameters": {
+      "stockPenalty": [
+        0,
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ]
+    }
+  }
+}

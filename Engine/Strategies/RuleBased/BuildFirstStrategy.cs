@@ -140,4 +140,7 @@ public sealed class BuildFirstStrategy : HeuristicStrategy
     }
 
     protected override double RoleCoinWeight(GameState s, int me) => 1.3;
+
+    /// <summary>4 players: weight on role-card coins 3 times the base (coordinate-descent sweep, analysis section 9.3).</summary>
+    protected override double DefaultRoleCoinScale(int players) => players == 4 ? 3 : 1;
 }

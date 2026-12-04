@@ -23,7 +23,9 @@
 | `round10/` | corn-shipper／cheap-engine／premium 的同分順序 2×2（無效果） | 8.4 |
 | `round11/` | cheap-engine 建築／出貨同分、corn／premium 選職業同分（引擎順序已最好） | 8.5 |
 | `round12/`、`round12c/` | build-first 3 人局 `quarryTarget` 掃描與確認（最佳值取決於對手，不改預設） | 8.6 |
-| `round13/` | cheap-engine 的 `roleCoinWeight`（預設未改） | 9 |
+| `round13/` | cheap-engine 的 `roleCoinWeight`（4 人局預設已改成 2、3 人局仍 1） | 9 |
+| `round15/` | cheap-engine 貨爛掉：`stockPenalty`、`slotStockPenalty`、`keepCornPerBarrel`（每檔一個參數×兩桌）、`keep-*`（四桌驗證） | 9.2 |
+| `round14/` | cheap-engine 其餘弱點的七個參數（每檔一個參數×兩桌）、`earlyMayor` 網格、四桌組合驗證（`combo-*`）；`run.sh` 跑單一參數的 14 檔 | 9.1 |
 
 `round10/` 之後各有 `run.sh`。第一到第三輪用 `rotate`，絕對勝率帶排列偏差（第 0 節），只看相對趨勢。
 

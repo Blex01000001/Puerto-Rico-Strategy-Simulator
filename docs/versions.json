@@ -43,6 +43,26 @@
       "meaning": "給人看的產品版本（SemVer）：新增功能、策略、輸出欄位加次版本，不影響結果的修正加修訂版本；規則版本或策略版本加 1 時至少加次版本。不進任何 hash；追溯用 git commit（結果檔與資料的 engineCommit）。",
       "bump": "新增功能、策略、輸出欄位，或規則版本、策略版本加 1 時更新。",
       "entries": [
+                {
+          "version": "1.5.0",
+          "date": "2026-12-04",
+          "changes": [
+            "MCTS 搜尋摘要（SearchSummary）新增平均搜尋深度與最深層（AvgDepth、MaxDepth，回放頁摘要標題列顯示）。",
+            "「逐步看搜尋」可繼續模擬超出設定次數（假設情境）：SearchTraceTarget.ExtraSimulations、SearchTrace.BaseSimulations、SearchTraceCapture.Capture 的 extraSimulations 參數；前面的模擬與真實決策逐一相同，對局與其他結果不變。新增 SearchTraceTree.ChoiceTrajectory（選擇隨模擬次數的變化）。",
+            "決策邏輯與規則都沒變：mcts 策略版本不加，hash 與舊資料不受影響。"
+          ],
+          "commit": "19612ee5149d39233848bf06b832780320fc1044"
+        },
+        {
+          "version": "1.4.0",
+          "date": "2026-12-04",
+          "changes": [
+            "回放可以記錄「某一次 MCTS 決策」的每一次模擬（選擇的路徑、葉節點怎麼估值、四個座位的報酬），給 Dashboard 回放頁的「逐步看搜尋」浮動視窗用：新增 SearchTrace／TraceSim／TraceNode、ISearchTracer（MctsStrategy 實作）、SearchTraceTree（用日誌重建樹與每一步的 UCT 表、回傳）、SearchTraceCapture（重新跑那一局，只記錄指定的那次搜尋）。",
+            "IGameEventSink 新增三個有預設實作的成員：TraceTarget、OnSearchTrace、StopRequested；GameRunner 在 sink 啟用（回放）時，記錄完指定的搜尋後可以提前結束那一局。大量模擬用的 sink 不啟用，完全不受影響。",
+            "記錄預設關閉，不用亂數，搜尋與沒有記錄時逐步相同（有測試鎖住）；策略版本、規則版本、特徵版本、資料格式版本都不變，不影響 hash，沒有資料或模型變舊。"
+          ],
+          "commit": "2112a959815ef9bc7b3d0bdcee3a0a2e4eb8dfaf"
+        },
         {
           "version": "1.3.1",
           "date": "2026-12-01",

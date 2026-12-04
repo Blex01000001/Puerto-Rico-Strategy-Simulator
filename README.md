@@ -44,7 +44,7 @@ An end-to-end loop of data generation, training and match evaluation. Every step
 All numbers are for the **4-player game**. Every model is evaluated with exactly the same benchmark setup and a seat-balanced layout:
 
 * **Against plain MCTS**: model-guided MCTS (300 simulations) against plain MCTS (300 simulations, rollouts cut at 8 rounds), with the hand-written `cheap-engine` and `build-first` at the same table; **240 games** in total (random expectation in a 4-player game is 25%).
-* **Against hand-written strategies**: `corn-shipper`, `corn-to-premium` and `build-first` at the same table, **408 games** in total; for reference, plain MCTS wins **84.9%** in this setup.
+* **Against hand-written strategies**: `corn-shipper`, `corn-to-premium` and `build-first` at the same table, **408 games** in total; for reference, plain MCTS wins **84.9%** in this setup (62.5% against the tuned opponents, see the re-test below).
 * **Significance**: the number after each win rate is the **95% confidence interval**; two win rates that fall inside each other's interval are treated as equally strong.
 
 | Model | Training data (source and rows) | vs plain MCTS | vs hand-written | Notes |
@@ -66,6 +66,24 @@ All numbers are for the **4-player game**. Every model is evaluated with exactly
 | Plain MCTS (300 sims) | — | 84.9% → 80.9% |
 | `4p-v3` vs `4p-v2` head to head | 49.0% vs 49.4% → 52.3% vs 46.0% | — |
 
+
+### Re-test after tuning the hand-written strategies (2026-12)
+
+The hand-written strategies' weight on the coins lying on role cards was tuned with MCTS as a sparring partner (4-player, [`docs/strategy-analysis.md`](docs/strategy-analysis.md) sections 9.3 and 9.4), which made the hand-written opponents (`corn-to-premium`, `build-first`, `harbor-rush`, `cheap-engine`) much stronger. The models were not retrained; the same matches (same configs and seeds) were re-run against the new opponents. Absolute win rates fall, the ranking does not change:
+
+![4-player models: win rate of model-guided MCTS against plain MCTS and against the hand-written strategies; diamonds mark the earlier results](docs/img/model-winrates.png)
+
+| Model | vs plain MCTS (240 games) | vs hand-written (408 games) |
+| :--- | :--- | :--- |
+| `4p-v1` | 38.1% ± 6.1% | — |
+| `4p-v2` | 60.4% ± 6.2% | 68.6% ± 4.5% |
+| `4p-v3` | 61.7% ± 6.2% | 69.7% ± 4.5% |
+| `4p-mlp-v2` | 62.5% ± 6.1% | — |
+| `4p-v2` + `leafRollout` 40 (the recommended 4-player setting) | **75.2% ± 5.5%** | **83.1% ± 3.6%** |
+| Plain MCTS (300 sims) | — | 62.5% ± 4.7% |
+| `4p-v3` vs `4p-v2` head to head | 48.3% vs 42.7% | — |
+
+The chart is drawn by `docs/img/make_model_winrates.py` from the result files (`mcts/value/*.json` and `mcts/4p-mcts300-default-vs-hand.json`); the diamonds are the earlier numbers from the table above.
 
 ### Key findings and next steps
 

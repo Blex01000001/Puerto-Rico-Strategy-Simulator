@@ -9,12 +9,12 @@
     "build-first": {
       "revision": 1,
       "h3": "2a963c4dbebf5f68d94d8d0e84ee122e5d5d5d4a9756c59efa982da17093a879",
-      "h4": "a7ed1de7a638c41dd1a7917000c17e90267cc864a78dad47f96d4b60bca7c308"
+      "h4": "84b013fdf5f5785263935b7d71b5a10106406d2b3ae8249847fcd0d9ea6f1a57"
     },
     "cheap-engine": {
       "revision": 1,
       "h3": "342d7b8891790985a5a6e94c4f157ead8aeed4d268e81dfc094b0f6f3218c1dd",
-      "h4": "f5e6b4bfce91aeefeb4628f4422463a3463ad0f2880d1e8f2f9eb049c58770cd"
+      "h4": "910d8d2bed8f8cd3e8cb60c9de0933070679277754efa5653ee139e847069ec3"
     },
     "corn-monopoly": {
       "revision": 1,
@@ -39,7 +39,7 @@
     "corn-to-premium": {
       "revision": 1,
       "h3": "adb3c819b792305a9f7fec16269ce7ff3966ece528c5421d7279891bbf2316b8",
-      "h4": "36b61d7b36aeed866423862993ce326ebf710dcd69af8b89c202e88e9423d32a"
+      "h4": "0fdd7c91c991306ba64232069be14d18ac4b7e22c5818cab5d30696c6f5b21e3"
     },
     "guided-random": {
       "revision": 1,
@@ -49,17 +49,17 @@
     "harbor-rush": {
       "revision": 1,
       "h3": "981dc3da28e598ecdfed6d8c6bda2358a7aba57c0595414d9d25ba66b64bd0a5",
-      "h4": "421e6a4db5327c9667270b830520f96b69ee4cd5af1f438be139535c47653217"
+      "h4": "04446d7ab720ec0c6d16b5697e6664b08e2bd66b30321ed98acb6cd47d151f13"
     },
     "wharf-premium": {
       "revision": 1,
       "h3": "2de368164ee3e0201cbe2d2e32a7eeb6e5d24483d5f2add759ce0b2ffc8df548",
-      "h4": "dd3419d246f141be62b5c93c8f4f1e75b7df111aecc87e70516477365d8a85c6"
+      "h4": "73cd80f95c64862a41ebc7e26e4a867a3586b3ac66b3632a4af27b50550350cf"
     },
     "wharf-rush": {
       "revision": 1,
       "h3": "117fd28c00af01c00d11b3319205c8dc14d37b9e5e68624e30bdb841bac9125e",
-      "h4": "0baace5a1d0b95fda39ad730f6768698347608722ecaa531e85b68fc765e1fbb"
+      "h4": "b051904d185330266aeaafed2444e39ce3b19c3384230167e8760cdfab279620"
     }
   }
 }

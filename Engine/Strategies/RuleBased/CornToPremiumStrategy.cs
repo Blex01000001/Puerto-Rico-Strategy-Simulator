@@ -129,4 +129,7 @@ public sealed class CornToPremiumStrategy : HeuristicStrategy
         int target = Target(s, me);
         return 4 + (s.FaceUp[target] > 0 ? 2.5 : 0) - (tiles >= 10 ? 2 : 0);
     }
+
+    /// <summary>4 players: weight on role-card coins 3 times the base (coordinate-descent sweep, analysis section 9.3).</summary>
+    protected override double DefaultRoleCoinScale(int players) => players == 4 ? 3 : 1;
 }

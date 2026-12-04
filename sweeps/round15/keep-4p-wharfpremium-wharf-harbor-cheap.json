@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "name": "keep-4p-wharfpremium-wharf-harbor-cheap",
+  "players": 4,
+  "games": 24000,
+  "seed": 2525,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "wharf-premium",
+      "strategy": "wharf-premium",
+      "params": {}
+    },
+    {
+      "id": "wharf-rush",
+      "strategy": "wharf-rush",
+      "params": {}
+    },
+    {
+      "id": "harbor-rush",
+      "strategy": "harbor-rush",
+      "params": {}
+    },
+    {
+      "id": "cheap-engine",
+      "strategy": "cheap-engine",
+      "params": {}
+    }
+  ],
+  "output": {},
+  "sweep": {
+    "target": "cheap-engine",
+    "gamesPerPoint": 24000,
+    "parameters": {
+      "keepCornPerBarrel": [
+        0,
+        1,
+        2
+      ]
+    }
+  }
+}

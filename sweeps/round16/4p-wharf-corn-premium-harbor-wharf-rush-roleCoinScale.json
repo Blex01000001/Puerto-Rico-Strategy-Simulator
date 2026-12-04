@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "name": "4p-wharf-corn-premium-harbor-wharf-rush-roleCoinScale",
+  "players": 4,
+  "games": 24000,
+  "seed": 1616,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "wharf-rush",
+      "strategy": "wharf-rush",
+      "params": {}
+    },
+    {
+      "id": "corn-shipper",
+      "strategy": "corn-shipper",
+      "params": {}
+    },
+    {
+      "id": "corn-to-premium",
+      "strategy": "corn-to-premium",
+      "params": {}
+    },
+    {
+      "id": "harbor-rush",
+      "strategy": "harbor-rush",
+      "params": {}
+    }
+  ],
+  "output": {},
+  "sweep": {
+    "target": "wharf-rush",
+    "gamesPerPoint": 24000,
+    "parameters": {
+      "roleCoinScale": [
+        0.5,
+        1,
+        1.5,
+        2,
+        3,
+        4
+      ]
+    }
+  }
+}

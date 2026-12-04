@@ -22,10 +22,37 @@
             if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
             var t = e.target, tag = t && t.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-            var button = document.getElementById(e.key === 'ArrowLeft' ? 'replay-prev' : 'replay-next');
+            // the "search step by step" window takes the arrows after a click inside it (replay-prev / replay-next otherwise)
+            var tw = document.getElementById('twin');
+            var useTwin = tw && tw.classList.contains('twin-active') && document.getElementById('twin-next');
+            var button = document.getElementById(useTwin ? (e.key === 'ArrowLeft' ? 'twin-prev' : 'twin-next') : (e.key === 'ArrowLeft' ? 'replay-prev' : 'replay-next'));
             if (!button || button.disabled) return;
             e.preventDefault();
             button.click();
+        });
+        // "Search step by step" window: active after a click inside it (arrow keys), moved by its title bar, Esc closes it, remembers where it was left.
+        window.prTwinPos = null;
+        window.prTwin = { place: function () { var w = document.getElementById('twin'); var p = window.prTwinPos; if (w && p) { w.style.left = p.x + 'px'; w.style.top = p.y + 'px'; w.style.right = 'auto'; w.style.bottom = 'auto'; } if (w) w.classList.add('twin-active'); } };
+        document.addEventListener('pointerdown', function (e) {
+            var w = document.getElementById('twin');
+            if (!w) return;
+            w.classList.toggle('twin-active', w.contains(e.target));
+            var head = e.target.closest && e.target.closest('.twin-head');
+            if (!head || e.target.closest('button') || e.button !== 0) return;
+            var r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+            function move(ev) {
+                var x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 80), y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 40);
+                w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.right = 'auto'; w.style.bottom = 'auto';
+                window.prTwinPos = { x: x, y: y };
+            }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); }
+            document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+            e.preventDefault();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            var w = document.getElementById('twin'), b = w && w.querySelector('.twin-close');
+            if (b && w.classList.contains('twin-active')) b.click();
         });
         // Results page: copy the summary text (works on localhost, which counts as a secure context).
         window.prCopy = function (text) { return navigator.clipboard.writeText(text); };

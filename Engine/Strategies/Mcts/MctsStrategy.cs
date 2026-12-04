@@ -21,7 +21,7 @@ namespace PuertoRico.Engine.Strategies.Mcts;
 /// Selection, expansion and back-up are unchanged. Terminal leaves always use the real score.
 /// The tree search sees the full state (opponents' VP chips included) as the architecture notes allow for MCTS.
 /// </summary>
-public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParameters
+public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer, IResolvesParameters
 {
     /// <summary>leafRollout used when a value model is given and the table has 4 players and the config does not say (otherwise 0).</summary>
     public const int DefaultLeafRollout = 40;
@@ -43,6 +43,10 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
     private ulong _rng;
     private IStrategy[]? _rollout;
     private readonly List<GameAction> _legal = new(32);
+    private int _searchCount;
+    private long _depthSum;
+    private int _depthMax;
+    private TraceBuilder? _tb;
 
     private sealed class Node
     {
@@ -56,6 +60,38 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
         /// <summary>Sum of squared rewards per seat: display only (standard error of the mean).</summary>
         public readonly double[] RewardSq = new double[GameConstants.MaxPlayers];
     }
+
+    /// <summary>Collects the simulations of one traced search (replay only; null otherwise, so a normal search does no extra work).</summary>
+    private sealed class TraceBuilder
+    {
+        public readonly List<TraceNode> Nodes = new();
+        public readonly List<TraceSim> Sims = new();
+        private readonly Dictionary<Node, int> _ids = new();
+
+        public TraceBuilder(Node root) => Add(root, -1, default);
+
+        public int Add(Node n, int parent, GameAction action)
+        {
+            int id = Nodes.Count;
+            _ids[n] = id;
+            Nodes.Add(new TraceNode { Id = id, Parent = parent, Action = action });
+            return id;
+        }
+
+        public int IdOf(Node n) => _ids[n];
+
+        public void Visit(Node n, int actor, List<GameAction> legal)
+        {
+            var tn = Nodes[_ids[n]];
+            if (tn.Actor >= 0) return;
+            tn.Actor = actor;
+            tn.Legal = legal.ToArray();
+        }
+    }
+
+    public int TraceSearchIndex { get; set; } = -1;
+    public int TraceExtraSimulations { get; set; }
+    public SearchTrace? LastTrace { get; private set; }
 
     public MctsStrategy(IReadOnlyDictionary<string, JsonElement> parameters, ulong seed)
     {
@@ -89,16 +125,27 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
     public GameAction ChooseAction(GameState state, IReadOnlyList<GameAction> legalActions)
     {
         LastSearch = null;
+        LastTrace = null;
         ResolveParameters(state.PlayerCount);
         if (legalActions.Count == 1) return legalActions[0];
         _rollout ??= CreateRollout(state.PlayerCount);
 
         var root = new Node();
-        for (int i = 0; i < _simulations; i++)
+        _tb = TraceSearchIndex == _searchCount++ ? new TraceBuilder(root) : null;
+        int sims = _tb != null ? _simulations + Math.Max(0, TraceExtraSimulations) : _simulations;
+        _depthSum = 0;
+        _depthMax = 0;
+        for (int i = 0; i < sims; i++)
         {
             var s = state.Clone();
             s.ReseedRng(Rng.Next(ref _rng));
             Simulate(root, s);
+        }
+
+        if (_tb != null)
+        {
+            LastTrace = new SearchTrace(state.Actor, state.PlayerCount, sims, _simulations, _exploration, _value != null, _leafRollout, _rolloutRounds, _tb.Nodes, _tb.Sims);
+            _tb = null;
         }
 
         // Most visited legal action; ties by mean reward of the acting seat.
@@ -121,7 +168,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
             entries.Add(new SearchSummary.Entry(a, (int)visits, mean, k < 0 ? null : PrincipalLine(root.Kids[k]), winRate, stdError));
             if (visits > bestVisits || (visits == bestVisits && mean > bestMean)) { best = a; bestVisits = visits; bestMean = mean; }
         }
-        LastSearch = new SearchSummary(_simulations, entries, _exploration, _rolloutName, _rolloutRounds, _valueName, _leafRollout);
+        LastSearch = new SearchSummary(sims, entries, _exploration, _rolloutName, _rolloutRounds, _valueName, _leafRollout, (double)_depthSum / sims, _depthMax);
         return best;
     }
 
@@ -153,12 +200,14 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
     {
         var path = new List<Node>(64) { root };
         var node = root;
+        int created = -1;
         while (!s.IsOver)
         {
             var legal = _legal;
             Rules.GetLegalActions(s, legal);
             int actor = s.Actor;
             node.Actor = actor;
+            _tb?.Visit(node, actor, legal);
 
             // untried actions at this node (the legal set can differ between simulations because of chance events)
             int untried = 0;
@@ -172,6 +221,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
                 var kid = new Node();
                 node.Actions.Add(chosen);
                 node.Kids.Add(kid);
+                if (_tb != null) created = _tb.Add(kid, _tb.IdOf(node), chosen);
                 Rules.Apply(s, chosen);
                 path.Add(kid);
                 break;
@@ -194,6 +244,10 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
             path.Add(node);
         }
 
+        bool terminalInTree = s.IsOver;
+        _depthSum += path.Count - 1;
+        if (path.Count - 1 > _depthMax) _depthMax = path.Count - 1;
+
         // rollout (with a value model: only leafRollout decisions, then the model values the leaf)
         var buf = new List<GameAction>(32);
         int decisions = 0;
@@ -212,11 +266,38 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, IResolvesParam
         Span<double> wins = stackalloc double[GameConstants.MaxPlayers];
         if (_value != null && !s.IsOver) ValueLeaf(s, reward, wins);
         else ScoreLeaf(s, reward, wins);
+        if (_tb != null) _tb.Sims.Add(RecordSim(_tb, path, created, s, terminalInTree, decisions, reward, wins));
         foreach (var n in path)
         {
             n.Visits++;
             for (int seat = 0; seat < players; seat++) { n.Reward[seat] += reward[seat]; n.Wins[seat] += wins[seat]; n.RewardSq[seat] += reward[seat] * reward[seat]; }
         }
+    }
+
+    private TraceSim RecordSim(TraceBuilder tb, List<Node> path, int created, GameState s, bool terminalInTree, int decisions, ReadOnlySpan<double> reward, ReadOnlySpan<double> wins)
+    {
+        int players = s.PlayerCount;
+        bool model = _value != null && !s.IsOver;
+        int[]? points = null, rank = null;
+        if (!model)
+        {
+            // the same score the leaf was valued with (no random numbers, so recording cannot change the search)
+            var score = Scoring.Score(s);
+            points = new int[players];
+            rank = new int[players];
+            for (int seat = 0; seat < players; seat++) { points[seat] = score.Players[seat].Total; rank[seat] = score.Players[seat].Rank; }
+        }
+        return new TraceSim
+        {
+            Path = path.Select(tb.IdOf).ToArray(),
+            Created = created,
+            Leaf = model ? TraceLeaf.Model : terminalInTree ? TraceLeaf.Terminal : TraceLeaf.Rollout,
+            RolloutDecisions = decisions,
+            Reward = reward[..players].ToArray(),
+            Wins = wins[..players].ToArray(),
+            Points = points,
+            Rank = rank,
+        };
     }
 
     /// <summary>Model estimate of every seat's reward. The display-only win share is estimated as reward too (no separate win model).</summary>

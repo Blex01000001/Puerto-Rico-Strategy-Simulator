@@ -94,6 +94,11 @@ public static class GameRunner
         if (sink.Enabled)
             foreach (var st in strategies)
                 if (st is IScoreExplainer ex) ex.RecordScores = true;
+        if (sink.Enabled && sink.TraceTarget is { } target && target.Seat >= 0 && target.Seat < strategies.Length && strategies[target.Seat] is ISearchTracer tracer)
+        {
+            tracer.TraceSearchIndex = target.Index;
+            tracer.TraceExtraSimulations = target.ExtraSimulations;
+        }
 
         var state = Setup.NewGame(gameSeed, cfg.Limits.MaxRounds, cfg.Players);
         var legal = new List<GameAction>(32);
@@ -103,7 +108,7 @@ public static class GameRunner
         var shipments = new int[cfg.Players];
         for (int i = 0; i < cfg.Players; i++) built[i] = new List<(int, int)>(8);
 
-        while (!state.IsOver)
+        while (!state.IsOver && !(sink.Enabled && sink.StopRequested))
         {
             Rules.GetLegalActions(state, legal);
             if (legal.Count == 0) throw new InvalidOperationException($"No legal action in phase {state.Phase} (game {gameIndex})");
@@ -113,6 +118,7 @@ public static class GameRunner
             {
                 if (!forced && strategies[state.Actor] is IDecisionExplainer { LastSearch: { } search }) sink.OnSearch(search);
                 if (!forced && strategies[state.Actor] is IScoreExplainer { LastScores: { } scores }) sink.OnScores(scores);
+                if (!forced && strategies[state.Actor] is ISearchTracer { LastTrace: { } trace }) sink.OnSearchTrace(trace);
                 sink.OnDecision(state, action);
             }
             // statistics for the result file (read before Apply: actor and round are those of the decision)

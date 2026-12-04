@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "4p-mcts-vs-3cheap-coin3-r17",
+  "players": 4,
+  "games": 960,
+  "seed": 9494,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "mcts",
+      "strategy": "mcts",
+      "params": {
+        "simulations": 300
+      }
+    },
+    {
+      "id": "cheap1",
+      "strategy": "cheap-engine",
+      "params": {
+        "roleCoinWeight": 3
+      }
+    },
+    {
+      "id": "cheap2",
+      "strategy": "cheap-engine",
+      "params": {
+        "roleCoinWeight": 3
+      }
+    },
+    {
+      "id": "cheap3",
+      "strategy": "cheap-engine",
+      "params": {
+        "roleCoinWeight": 3
+      }
+    }
+  ],
+  "output": {
+    "perGameRecords": true
+  }
+}

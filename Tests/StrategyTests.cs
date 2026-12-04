@@ -403,7 +403,7 @@ public class ProspectorValueTests
     [InlineData("build-first")]
     public void Prospector_Is_Worth_Its_Coins_Not_A_Trader_Sale(string name)
     {
-        var strategy = StrategyRegistry.Create(name, NoParams, 1, 0);
+        var strategy = StrategyRegistry.Create(name, new Dictionary<string, JsonElement> { ["roleCoinScale"] = JsonSerializer.SerializeToElement(1) }, 1, 0);
         var options = new List<GameAction>
         {
             new(ActionType.ChooseRole, (int)Role.Trader),
