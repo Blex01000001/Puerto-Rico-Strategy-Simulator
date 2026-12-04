@@ -485,3 +485,32 @@ table.data.vtable td.nw { white-space: nowrap; }
 table.data.vtable td ul { margin: 0; padding-left: 1.1rem; }
 
 .ai-summary { margin: .75rem 0 1rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+/* "Search step by step" window on the replay page (MctsTraceWindow): floating, draggable by its title bar, resizable from the corner. */
+.twin-open { margin: .4rem 0 0; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.twin { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: min(680px, calc(100vw - 24px)); height: min(80vh, 780px); min-width: 320px; min-height: 120px; max-width: 98vw; max-height: 96vh;
+  display: flex; flex-direction: column; resize: both; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 34px rgba(0, 0, 0, .55); }
+.twin.twin-active { border-color: var(--accent); }
+.twin.min { height: auto; min-height: 0; resize: none; }
+.twin-head { display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem .35rem .8rem; background: var(--surface-2); border-bottom: 1px solid var(--line); cursor: move; user-select: none; touch-action: none; }
+.twin-head strong { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.twin-sp { flex: 1; }
+.twin-btn { padding: .1rem .55rem; line-height: 1.3; cursor: pointer; }
+.twin-bar { display: flex; flex-wrap: wrap; gap: .35rem; padding: .45rem .6rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+.twin-bar button { padding: .3rem .7rem; font-size: .85rem; }
+.twin-body { flex: 1; min-height: 0; overflow: auto; padding: .2rem .8rem 1rem; font-size: .85rem; }
+.twin-body h3 { margin: .9rem 0 .25rem; font-size: .95rem; }
+.twin-body h4 { margin: 0 0 .2rem; font-size: .85rem; color: var(--text-2); }
+.twin-card { border: 1px solid var(--line); border-radius: 6px; padding: .35rem .7rem; margin: .4rem 0; background: var(--surface-2); }
+.twin-card.off { opacity: .55; }
+.twin-card p.note { margin: .25rem 0; }
+.twin-card table.data td.chosen, .twin-body tr.chosen td { color: var(--accent); font-weight: 600; }
+.twin-tree { border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); padding: .3rem; overflow-x: auto; }
+.twin-row { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .45rem; padding: .1rem .3rem; border-radius: 4px; border: 1px solid transparent; white-space: nowrap; }
+.twin-row.onpath { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.twin-row .untried { flex-basis: 100%; white-space: normal; padding-left: 1.6rem; }
+.twin-fold { background: transparent; color: var(--text-2); border: 0; padding: 0 .25rem; width: 1.3rem; font-weight: 400; }
+.twin-fold-sp { display: inline-block; width: 1.3rem; }
+.twin-name { overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
+.seatchip { display: inline-block; min-width: 1.3rem; text-align: center; font-size: .72rem; font-weight: 700; line-height: 1.35; border: 1px solid currentColor; border-radius: 4px; padding: 0 .25rem; }
+.seatchip.s0 { color: var(--series-1); } .seatchip.s1 { color: var(--series-2); } .seatchip.s2 { color: var(--series-3); } .seatchip.s3 { color: var(--series-4); }

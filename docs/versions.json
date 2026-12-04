@@ -51,7 +51,7 @@
             "IGameEventSink 新增三個有預設實作的成員：TraceTarget、OnSearchTrace、StopRequested；GameRunner 在 sink 啟用（回放）時，記錄完指定的搜尋後可以提前結束那一局。大量模擬用的 sink 不啟用，完全不受影響。",
             "記錄預設關閉，不用亂數，搜尋與沒有記錄時逐步相同（有測試鎖住）；策略版本、規則版本、特徵版本、資料格式版本都不變，不影響 hash，沒有資料或模型變舊。"
           ],
-          "commit": ""
+          "commit": "2112a959815ef9bc7b3d0bdcee3a0a2e4eb8dfaf"
         },
         {
           "version": "1.3.1",

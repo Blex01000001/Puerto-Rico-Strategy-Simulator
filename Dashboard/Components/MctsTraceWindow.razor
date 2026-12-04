@@ -1,0 +1,313 @@
+@using System.Globalization
+@using PuertoRico.Engine.Game
+@using PuertoRico.Engine.Simulation
+@using PuertoRico.Engine.Strategies
+@inject IJSRuntime Js
+
+@* Floating window: the simulations of one MCTS decision, replayed step by step (selection → leaf value → back-up) with the tree they build.
+   The data comes from SearchTraceCapture (the game is played again with recording switched on for this one search). *@
+<div class="twin@(minimized ? " min" : "")" id="twin" role="dialog" aria-label="@Title">
+    <div class="twin-head">
+        <strong>@Title</strong>
+        <span class="twin-sp"></span>
+        <button class="secondary twin-btn" type="button" title="@L.T(minimized ? "tw.restore" : "tw.minimize")" @onclick="@(() => minimized = !minimized)">@(minimized ? "▢" : "–")</button>
+        <button class="secondary twin-btn twin-close" type="button" title="@L.T("tw.close")" @onclick="OnClose">×</button>
+    </div>
+    @if (!minimized && names != null && beforeTree != null && shownTree != null)
+    {
+        <div class="twin-bar">
+            <button class="secondary" id="twin-prev" type="button" @onclick="@(() => Go(pos - 1))" disabled="@(pos == 0)">@L.T("tw.prev")</button>
+            <button id="twin-next" type="button" @onclick="@(() => Go(pos + 1))" disabled="@(pos >= total * 3)">@L.T("tw.next")</button>
+            <button class="secondary" type="button" @onclick="Finish" disabled="@(pos >= total * 3)">@L.T("tw.finish")</button>
+            <button class="secondary" type="button" @onclick="@(() => Go((completed + 10) * 3))" disabled="@(pos >= total * 3)">@L.T("tw.plus10")</button>
+            <button class="secondary" type="button" @onclick="@(() => Go(total * 3))" disabled="@(pos >= total * 3)">@L.T("tw.to_end")</button>
+            <button class="secondary" type="button" @onclick="@(() => Go(0))" disabled="@(pos == 0)">@L.T("tw.to_start")</button>
+        </div>
+        <div class="twin-body">
+            <p class="note">@L.T("tw.progress", completed, total, NextStageLabel())</p>
+            <p class="note">@L.T("tw.keys")</p>
+
+            <h3>@(ex == null ? L.T("tw.sim_no", total) : L.T("tw.sim_no", simIndex + 1))</h3>
+            <div class="twin-card @(stage >= 1 ? "" : "off")">
+                <h4>@L.T("tw.stage.0")</h4>
+                @if (ex == null || stage < 1) { <p class="note">@L.T("tw.pending")</p> }
+                else { @SelectionCard() }
+            </div>
+            <div class="twin-card @(stage >= 2 ? "" : "off")">
+                <h4>@L.T("tw.stage.1")</h4>
+                @if (ex == null || stage < 2) { <p class="note">@L.T("tw.pending")</p> }
+                else { @LeafCard() }
+            </div>
+            <div class="twin-card @(stage >= 3 ? "" : "off")">
+                <h4>@L.T("tw.stage.2")</h4>
+                @if (ex == null || stage < 3) { <p class="note">@L.T("tw.pending")</p> }
+                else { @BackCard() }
+            </div>
+
+            <h3>@L.T("tw.tree.title")</h3>
+            <p class="note">@L.T("tw.tree.note", MaxKids)</p>
+            <div class="twin-tree">
+                @foreach (var r in rows)
+                {
+                    <div class="twin-row@(r.OnPath ? " onpath" : "")" style="padding-left:@(r.Depth * 14 + 4)px">
+                        @if (r.More > 0)
+                        {
+                            <span class="muted">@L.T("tw.tree.more", r.More, r.MoreVisits)</span>
+                        }
+                        else
+                        {
+                            var node = shownTree.Nodes[r.Id];
+                            int mover = r.Id == 0 ? -1 : shownTree.Nodes[node.Info.Parent].Info.Actor;
+                            @if (r.HasKids) { <button class="twin-fold" type="button" @onclick="@(() => Toggle(r.Id))">@(r.Open ? "▾" : "▸")</button> } else { <span class="twin-fold-sp"></span> }
+                            @if (mover >= 0) { <span class="seatchip s@(mover)" title="@SeatTitle(mover)">@(mover + 1)</span> }
+                            <span class="twin-name">@names.Name(r.Id)</span>
+                            <span class="nmeta">n=@node.Visits@(mover >= 0 && node.Visits > 0 ? " · " + F3(node.Mean(mover)) : "")</span>
+                            @if (mover >= 0 && node.Visits > 0) { <span class="mbar"><i style="width:@((int)Math.Round(node.Mean(mover) * 100))%"></i></span> }
+                            @if (r.IsNew) { <span class="tag-new">@L.T("tw.tree.new")</span> }
+                            @if (r.Untried != null) { <div class="untried">@L.T("tw.tree.untried", r.Untried)</div> }
+                        }
+                    </div>
+                }
+            </div>
+
+            <h3>@L.T("tw.root.title")</h3>
+            @RootCard()
+        </div>
+    }
+</div>
+
+@code {
+    private const int MaxKids = 6;
+
+    [Parameter, EditorRequired] public SearchTrace Trace { get; set; } = null!;
+    [Parameter, EditorRequired] public GameState Before { get; set; } = null!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>The search summary of the same decision (the replay page shows it): compared with the rebuilt root once every simulation is applied.</summary>
+    [Parameter] public SearchSummary? Summary { get; set; }
+    [Parameter] public Func<int, string>? SeatNameOf { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private sealed record Row(int Id, int Depth, bool HasKids, bool Open, bool OnPath, bool IsNew, string? Untried, int More = 0, int MoreVisits = 0);
+
+    private SearchTrace? current;
+    private TraceActionNames? names;
+    private SearchTraceTree? beforeTree, shownTree;
+    private SimExplanation? ex;
+    private List<Row> rows = new();
+    private readonly HashSet<int> toggled = new();
+    private HashSet<int> pathIds = new();
+    private int pos, stage, simIndex, completed, total;
+    private bool minimized;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(current, Trace)) return;
+        current = Trace;
+        names = new TraceActionNames(L, Trace, Before);
+        total = Trace.Sims.Count;
+        pos = 0;
+        toggled.Clear();
+        Recompute();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await Js.InvokeVoidAsync("prTwin.place"); }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    private static string F3(double x) => x.ToString("0.000", CultureInfo.InvariantCulture);
+    private static string F2(double x) => x.ToString("0.00", CultureInfo.InvariantCulture);
+    private string SeatTitle(int seat) => SeatNameOf == null ? "" : SeatNameOf(seat);
+
+    private void Go(int p) { pos = Math.Clamp(p, 0, total * 3); Recompute(); }
+
+    private void Finish() => Go(pos % 3 == 0 ? pos + 3 : pos + (3 - pos % 3));
+
+    private string NextStageLabel() => pos >= total * 3 ? L.T("tw.stage.done") : L.T("tw.stage." + (stage == 3 ? 0 : stage));
+
+    private void Toggle(int id)
+    {
+        if (!toggled.Remove(id)) toggled.Add(id);
+        BuildRows();
+    }
+
+    private void Recompute()
+    {
+        int done = pos / 3, phase = pos % 3;
+        int sim;
+        if (phase == 0 && pos > 0) { sim = done - 1; stage = 3; }
+        else { sim = done; stage = phase; }
+        simIndex = sim;
+        completed = stage == 3 ? sim + 1 : sim;
+        beforeTree = SearchTraceTree.Build(Trace, sim);
+        ex = sim < total ? beforeTree.ExplainNext() : null;
+        shownTree = stage == 3 ? SearchTraceTree.Build(Trace, sim + 1) : beforeTree;
+        pathIds = stage >= 1 && ex != null ? ex.Sim.Path.ToHashSet() : new HashSet<int>();
+        BuildRows();
+    }
+
+    private bool DefaultOpen(int id, int depth) => depth < 2 || pathIds.Contains(id);
+
+    private void BuildRows()
+    {
+        rows = new List<Row>();
+        if (shownTree == null || names == null) return;
+        int created = stage == 3 && ex != null ? ex.Sim.Created : -1;
+        void Visit(int id, int depth)
+        {
+            var node = shownTree.Nodes[id];
+            bool hasKids = node.Kids.Count > 0;
+            bool open = hasKids && (DefaultOpen(id, depth) ^ toggled.Contains(id));
+            var have = node.Kids.Select(k => shownTree.Nodes[k].Info.Action).ToHashSet();
+            var untried = node.Info.Legal.Where(a => !have.Contains(a)).ToList();
+            string? untriedText = open && untried.Count > 0 && untried.Count <= 6 ? string.Join(L.T("common.list"), untried.Select(a => names.Describe(id, a))) : null;
+            rows.Add(new Row(id, depth, hasKids, open, pathIds.Contains(id), id == created, untriedText));
+            if (!open) return;
+            var kids = node.Kids.OrderByDescending(k => shownTree.Nodes[k].Visits).ThenBy(k => k).ToList();
+            foreach (int k in kids.Take(MaxKids)) Visit(k, depth + 1);
+            if (kids.Count > MaxKids)
+                rows.Add(new Row(-1, depth + 1, false, false, false, false, null, kids.Count - MaxKids, kids.Skip(MaxKids).Sum(k => shownTree.Nodes[k].Visits)));
+        }
+        Visit(0, 0);
+    }
+
+    private RenderFragment SelectionCard() => @<div>
+        @foreach (var step in ex!.Steps)
+        {
+            @if (step.Kind == StepKind.Uct)
+            {
+                <p class="note">@L.T("tw.uct_why", names!.Path(step.Node), step.Actor + 1, step.ParentVisits, F2(step.LogN), F2(Trace.Exploration))</p>
+                <div class="tablewrap"><table class="data">
+                    <thead><tr><th class="left">@L.T("tw.th.action")</th><th>@L.T("tw.th.mean", step.Actor + 1)</th><th>@L.T("tw.th.n")</th><th>@L.T("tw.th.bonus")</th><th>@L.T("tw.th.uct")</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in step.Rows.OrderByDescending(r => r.Uct))
+                    {
+                        <tr class="@(r.Node == step.Chosen ? "chosen" : "")"><td class="left">@(r.Node == step.Chosen ? "▶ " : "")@names!.Name(r.Node)</td><td>@F3(r.Mean)</td><td>@r.Visits</td><td>@F3(r.Bonus)</td><td><strong>@F3(r.Uct)</strong></td></tr>
+                    }
+                    </tbody>
+                </table></div>
+                @if (step.ChosenIsBest && step.Rows.FirstOrDefault(r => r.Node == step.Chosen) is { } best)
+                {
+                    <p class="note">@L.T("tw.uct_pick", names!.Name(best.Node), F3(best.Mean), F3(best.Bonus), F3(best.Uct))</p>
+                }
+                else
+                {
+                    <p class="note">@L.T("tw.uct_pick_other", names!.Name(step.Chosen))</p>
+                }
+            }
+            else if (step.Kind == StepKind.Expand)
+            {
+                <p class="note">@L.T("tw.expand", names!.Path(step.Node), step.Untried.Count, string.Join(L.T("common.list"), step.Untried.Select(a => names!.Describe(step.Node, a))), names!.Name(step.Chosen))</p>
+            }
+            else
+            {
+                <p class="note">@L.T("tw.leaf", names!.Path(step.Node))</p>
+            }
+        }
+    </div>;
+
+    private RenderFragment LeafCard() => @<div>
+        @{ var sim = ex!.Sim; }
+        <p class="note">@(sim.Leaf switch
+        {
+            TraceLeaf.Terminal => L.T("tw.leaf.terminal"),
+            TraceLeaf.Rollout => L.T("tw.leaf.rollout", sim.RolloutDecisions),
+            _ => L.T("tw.leaf.model", sim.RolloutDecisions),
+        })</p>
+        @if (sim.Leaf == TraceLeaf.Model)
+        {
+            <p class="note">@L.T("tw.roll.model")</p>
+            <div class="tablewrap"><table class="data">
+                <thead><tr><th>@L.T("tw.roll.th.seat")</th><th>@L.T("tw.roll.th.reward")</th></tr></thead>
+                <tbody>
+                @for (int i = 0; i < sim.Reward.Length; i++)
+                {
+                    <tr><td><span class="seatchip s@(i)" title="@SeatTitle(i)">@(i + 1)</span></td><td><strong>@F3(sim.Reward[i])</strong></td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+        else
+        {
+            <p class="note">@L.T("tw.roll.formula")</p>
+            <div class="tablewrap"><table class="data">
+                <thead><tr><th>@L.T("tw.roll.th.seat")</th><th>@L.T("tw.roll.th.points")</th><th>@L.T("tw.roll.th.rank")</th><th>@L.T("tw.roll.th.win")</th><th>@L.T("tw.roll.th.rs")</th><th class="left">@L.T("tw.roll.th.reward")</th></tr></thead>
+                <tbody>
+                @for (int i = 0; i < sim.Reward.Length; i++)
+                {
+                    double rankScore = (Trace.Players - sim.Rank![i]) / (double)Math.Max(1, Trace.Players - 1);
+                    <tr><td><span class="seatchip s@(i)" title="@SeatTitle(i)">@(i + 1)</span></td><td>@sim.Points![i]</td><td>@sim.Rank![i]</td><td>@F2(sim.Wins[i])</td><td>@F2(rankScore)</td><td class="left">@L.T("tw.roll.calc", F2(sim.Wins[i]), F2(rankScore), F3(sim.Reward[i]))</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </div>;
+
+    private RenderFragment BackCard() => @<div>
+        <p class="note">@L.T("tw.back_why")</p>
+        <div class="tablewrap"><table class="data">
+            <thead><tr>
+                <th class="left">@L.T("tw.back.th.node")</th><th>@L.T("tw.back.th.n")</th>
+                @for (int i = 0; i < Trace.Players; i++) { <th>@L.T("tw.back.th.sum", i + 1)</th> }
+                <th>@L.T("tw.back.th.mean")</th>
+            </tr></thead>
+            <tbody>
+            @foreach (var b in ex!.Back)
+            {
+                int mover = b.Node == 0 ? -1 : beforeTree!.Nodes[Trace.Nodes[b.Node].Parent].Info.Actor;
+                <tr>
+                    <td class="left">@names!.Name(b.Node)</td><td>@b.VisitsBefore → <strong>@b.VisitsAfter</strong></td>
+                    @for (int i = 0; i < Trace.Players; i++) { <td>@F2(b.RewardBefore[i]) → <strong>@F2(b.RewardAfter[i])</strong></td> }
+                    <td>@(mover < 0 ? "—" : F3(b.RewardAfter[mover] / b.VisitsAfter))</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    </div>;
+
+    private RenderFragment RootCard() => @<div>
+        @{
+            var tree = shownTree!;
+            int seat = Trace.Seat;
+            int pick = tree.RootChoice();
+            var kids = tree.Root.Kids.OrderByDescending(k => tree.Nodes[k].Visits).ThenByDescending(k => tree.Nodes[k].Mean(seat)).ToList();
+        }
+        @if (pick < 0)
+        {
+            <p class="note">@L.T("tw.root.none")</p>
+        }
+        else
+        {
+            <div class="tablewrap"><table class="data">
+                <thead><tr><th class="left">@L.T("tw.th.action")</th><th>@L.T("tw.th.visits")</th><th>@L.T("tw.th.mean", seat + 1)</th></tr></thead>
+                <tbody>
+                @foreach (int k in kids)
+                {
+                    <tr class="@(k == pick ? "chosen" : "")"><td class="left">@(k == pick ? "▶ " : "")@names!.Name(k)</td><td>@tree.Nodes[k].Visits</td><td>@F3(tree.Nodes[k].Mean(seat))</td></tr>
+                }
+                </tbody>
+            </table></div>
+            <p class="note">@L.T("tw.root.pick", names!.Name(pick))</p>
+            @if (Summary != null && tree.Done == total)
+            {
+                <p class="note">@(MatchesSummary(tree) ? L.T("tw.root.match", total) : L.T("tw.root.mismatch"))</p>
+            }
+        }
+    </div>;
+
+    private bool MatchesSummary(SearchTraceTree tree)
+    {
+        if (Summary == null) return true;
+        foreach (var e in Summary.Actions)
+        {
+            var kid = tree.Root.Kids.Select(k => tree.Nodes[k]).FirstOrDefault(n => n.Info.Action == e.Action);
+            int visits = kid?.Visits ?? 0;
+            if (visits != e.Visits) return false;
+            if (visits > 0 && Math.Abs(kid!.Mean(Trace.Seat) - e.MeanReward) > 1e-9) return false;
+        }
+        return true;
+    }
+}
