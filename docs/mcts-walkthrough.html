@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCTS 逐步演示</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: controls on top, tree + root decision on the left, the three phases of the current simulation on the right. */
+:root {
+  --bg: #f4f7f6;
+  --panel: #ffffff;
+  --fg: #16211e;
+  --muted: #5b6b66;
+  --line: #d5dfdb;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --hl: #dff3ee;
+  --best: #fff1cc;
+  --new: #b45309;
+  --sa: #0f766e;
+  --sb: #b45309;
+  --sc: #6d5bd0;
+  --sd: #4b5d6b;
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1513; --panel: #151e1b; --fg: #e4ece9; --muted: #98aaa4; --line: #2a3833;
+    --accent: #3dbdae; --accent-fg: #07201c; --hl: #17332e; --best: #3a3016; --new: #f0a64a;
+    --sa: #46c7b7; --sb: #f0a64a; --sc: #a99cf5; --sd: #9db0be;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1513; --panel: #151e1b; --fg: #e4ece9; --muted: #98aaa4; --line: #2a3833;
+  --accent: #3dbdae; --accent-fg: #07201c; --hl: #17332e; --best: #3a3016; --new: #f0a64a;
+  --sa: #46c7b7; --sb: #f0a64a; --sc: #a99cf5; --sd: #9db0be;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.6;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-size: 24px; margin: 0; line-height: 1.3; text-wrap: balance; }
+h2 { font-size: 15px; margin: 0 0 10px; letter-spacing: .02em; }
+p { margin: 0 0 8px; }
+.lead { color: var(--muted); max-width: 70ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+@media (max-width: 920px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.controls label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.controls input, .controls select {
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0;
+}
+.controls input[type=number] { width: 84px; }
+button {
+  font: inherit; font-weight: 500; color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.status { font-size: 13px; color: var(--muted); }
+.status b { color: var(--fg); font-family: var(--mono); font-weight: 500; }
+.seat { display: inline-block; min-width: 1.5em; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 500; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.5; }
+.s0 { color: var(--sa); } .s1 { color: var(--sb); } .s2 { color: var(--sc); } .s3 { color: var(--sd); }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 500; color: var(--muted); font-size: 12px; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr.best td { background: var(--best); }
+.muted { color: var(--muted); }
+.tree { overflow-x: auto; }
+.node { margin: 4px 0; }
+.nhead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 3px 8px; border-radius: 6px; border: 1px solid transparent; }
+.node.onpath > .nhead { background: var(--hl); border-color: var(--accent); }
+.nmeta { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tag-new { font-size: 11px; font-weight: 700; color: var(--new); border: 1px solid var(--new); border-radius: 4px; padding: 0 5px; }
+.mbar { width: 70px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; flex: none; }
+.mbar i { display: block; height: 100%; background: var(--accent); }
+.untried { font-size: 12px; color: var(--muted); padding-left: 8px; }
+.kids { margin-left: 14px; padding-left: 10px; border-left: 2px solid var(--line); }
+.card + .card { margin-top: 12px; }
+.card.off { opacity: .55; }
+.card h3 { font-size: 14px; margin: 0 0 6px; }
+.step { margin: 0 0 10px; }
+.step .why { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+.formula { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-family: var(--mono); font-size: 12.5px; overflow-x: auto; margin: 6px 0; }
+.decide { display: grid; gap: 6px; }
+.vbar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; min-width: 80px; }
+.vbar i { display: block; height: 100%; background: var(--accent); }
+details { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-top: 8px; }
+summary { cursor: pointer; font-weight: 500; }
+.refgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+@media (prefers-reduced-motion: no-preference) { .mbar i, .vbar i { transition: width .2s; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>MCTS 逐步演示</h1>
+    <p class="lead">座位 A 要選職業（建築師、船長、商人）。每一步都看得到：選哪個節點、UCT 怎麼算、rollout 的終局分數怎麼變成報酬、報酬怎麼回傳到路徑上的每個節點。這是玩具對局，只展示流程；真實引擎見 <code>Engine/Strategies/Mcts/MctsStrategy.cs</code>。</p>
+  </header>
+
+  <section class="panel">
+    <div class="controls">
+      <button id="bPrev" type="button">← 上一步</button>
+      <button id="bStep" class="primary" type="button"></button>
+      <button id="bFinish" type="button">跑完這次模擬</button>
+      <button id="bRun10" type="button">再跑 10 次</button>
+      <button id="bRun100" type="button">再跑 100 次</button>
+      <button id="bReset" type="button">重設</button>
+      <label for="iMode">葉節點怎麼估值
+        <select id="iMode">
+          <option value="rollout">隨機 rollout 打到終局</option>
+          <option value="model">價值模型（示意）</option>
+        </select>
+      </label>
+      <label for="iC">探索常數 c
+        <input id="iC" type="number" step="0.1" min="0" value="0.7">
+      </label>
+      <label for="iSeed">亂數種子
+        <input id="iSeed" type="number" step="1" value="7">
+      </label>
+    </div>
+    <p class="status" id="status" style="margin:10px 0 0"></p>
+    <p class="status" style="margin:4px 0 0">鍵盤：<b>→</b> 或 <b>↓</b> 下一步，<b>←</b> 或 <b>↑</b> 上一步（游標在輸入框時不啟用）。上一步會用同一個種子從頭重播，結果一致。</p>
+  </section>
+
+  <div class="cols">
+    <div class="wrapL" style="display:grid;gap:16px;min-width:0">
+      <section class="panel">
+        <h2>搜尋樹（每個節點：訪問次數 n、報酬平均）</h2>
+        <p class="muted" style="font-size:12.5px">節點的平均報酬，是「選出這個節點的那個座位」的角度。綠底是本次模擬走過的路徑。</p>
+        <div class="tree" id="tree"></div>
+      </section>
+      <section class="panel">
+        <h2>如果現在停下來，A 會選什麼</h2>
+        <div class="decide" id="decide"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2 id="logTitle">本次模擬</h2>
+      <div id="log"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>分數怎麼算</h2>
+    <div class="refgrid">
+      <div>
+        <p><b>終局報酬</b>（每個座位各一個，0～1）</p>
+        <div class="formula">報酬 = 0.6 × 勝 + 0.4 × 名次分<br>名次分 = (人數 − 名次) ÷ (人數 − 1)<br>勝 = 1（同分 n 人則各 1/n），否則 0</div>
+        <div class="tw"><table>
+          <tr><th>4 人局名次</th><th class="num">勝</th><th class="num">名次分</th><th class="num">報酬</th></tr>
+          <tr><td>第 1 名</td><td class="num">1</td><td class="num">1.00</td><td class="num">1.000</td></tr>
+          <tr><td>第 2 名</td><td class="num">0</td><td class="num">0.67</td><td class="num">0.267</td></tr>
+          <tr><td>第 3 名</td><td class="num">0</td><td class="num">0.33</td><td class="num">0.133</td></tr>
+          <tr><td>第 4 名</td><td class="num">0</td><td class="num">0.00</td><td class="num">0.000</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <p><b>UCT</b>（在節點用「行動者」的角度選子節點）</p>
+        <div class="formula">UCT = 平均報酬 + c × √( ln(父節點 n) ÷ 子節點 n )</div>
+        <p class="muted">平均報酬 = 子節點的總報酬 ÷ 子節點 n。c 預設 0.7。沒試過的動作先試，不看 UCT。</p>
+        <p><b>回傳</b></p>
+        <div class="formula">路徑上每個節點：n ← n + 1；四個座位的總報酬各加這次的報酬</div>
+        <p class="muted">用的時候是總報酬 ÷ n，所以是平均，不會越來越大。</p>
+      </div>
+      <div>
+        <p><b>價值模型</b>（取代 rollout 的終局分數）</p>
+        <p class="muted">真實引擎：隨機打 <code>leafRollout</code> 步（4 人局預設 40），再由 LightGBM／MLP 對每個座位預測報酬，限制在 0～1。這裡用示意函式：</p>
+        <div class="formula">預測 = 0.35 + 0.06 × (預期分 − 四人平均預期分) + 雜訊 σ 0.04</div>
+        <p><b>最後的決定</b></p>
+        <p class="muted">跑完全部模擬次數後，選根節點下<b>訪問次數最多</b>的動作；訪問次數相同時選 A 的平均報酬較高的。</p>
+      </div>
+    </div>
+    <details>
+      <summary>玩具對局的「正確答案」（上帝視角，看搜尋有沒有收斂）</summary>
+      <div id="answer" style="margin-top:8px"></div>
+    </details>
+  </section>
+</div>
+
+<script>
+(() => {
+  const SEAT = ['A', 'B', 'C', 'D'];
+  const BASE = 32, SD = 5, WIN_W = 0.6;
+  const ROLES = [
+    { role: 'builder', label: '選建築師', eff: [2, 0, 0, 0] },
+    { role: 'captain', label: '選船長', eff: [0.5, 0, 0, 0] },
+    { role: 'trader', label: '選商人', eff: [-0.5, 0, 0, 0] },
+  ];
+  const mkA = (v) => [v, 0, 0, 0];
+  const A1 = {
+    builder: [['蓋 Small Market', 1], ['蓋 Hospice', 0.5], ['蓋 Smithy', -0.5], ['不蓋', -2]],
+    captain: [['出貨玉米', 1], ['出貨靛藍', 1.5], ['不出貨', -2]],
+    trader: [['賣玉米', 0.5], ['賣靛藍', 0], ['不賣', -1.5]],
+  };
+  const A2 = {
+    builder: [['蓋 Indigo Plant', [-1.5, 3, 0, 0]], ['蓋 Hospice', [-0.5, 1.5, 0, 0]], ['不蓋', [0, 0, 0, 0]]],
+    captain: [['出貨玉米', [0, 1.5, 0, 0]], ['出貨咖啡', [-1, 3, 0, 0]], ['不出貨', [0, 0, 0, 0]]],
+    trader: [['賣咖啡', [-0.5, 2, 0, 0]], ['賣糖', [0, 1, 0, 0]], ['不賣', [0, 0, 0, 0]]],
+  };
+  const ACTOR = [0, 0, 1, 2]; // seat that chooses at depth 0..3 (depth 3 is a leaf here)
+
+  const $ = (id) => document.getElementById(id);
+  const el = { prev: $('bPrev'), step: $('bStep'), fin: $('bFinish'), r10: $('bRun10'), r100: $('bRun100'), reset: $('bReset'),
+    mode: $('iMode'), c: $('iC'), seed: $('iSeed'), status: $('status'), tree: $('tree'), decide: $('decide'),
+    log: $('log'), logTitle: $('logTitle'), answer: $('answer') };
+  const PHASE_LABEL = ['① 選擇與擴展', '② Rollout／估值', '③ 回傳報酬'];
+
+  let S;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const gauss = () => {
+    let u = 0; while (u === 0) u = S.rng();
+    const v = S.rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const f2 = (x) => x.toFixed(2);
+  const f3 = (x) => x.toFixed(3);
+  const chip = (i) => `<span class="seat s${i}">${SEAT[i]}</span>`;
+
+  function actionsFor(n) {
+    if (n.depth === 0) return ROLES.map((r) => ({ label: r.label, eff: r.eff, role: r.role }));
+    if (n.depth === 1) return A1[n.role].map(([label, v]) => ({ label, eff: mkA(v) }));
+    if (n.depth === 2) return A2[n.role].map(([label, eff]) => ({ label, eff }));
+    return [];
+  }
+  function mk(parent, act) {
+    const n = {
+      id: ++S.uid, parent, depth: parent ? parent.depth + 1 : 0, label: act ? act.label : '',
+      role: act ? (act.role || parent.role) : null, kids: [], visits: 0, rew: [0, 0, 0, 0],
+      cum: parent ? parent.cum.map((x, i) => x + act.eff[i]) : [0, 0, 0, 0],
+    };
+    n.actor = ACTOR[n.depth];
+    n.mover = parent ? parent.actor : null;
+    n.untried = actionsFor(n);
+    if (parent) parent.kids.push(n);
+    return n;
+  }
+  const nodeLabel = (n) => (n.depth === 0 ? 'A 選職業' : `${SEAT[n.mover]} ${n.label}`);
+  function pathName(n) {
+    const a = [];
+    for (let x = n; x && x.depth > 0; x = x.parent) a.unshift(nodeLabel(x));
+    return a.length ? a.join(' → ') : '根節點（A 選職業）';
+  }
+
+  function build(H) {
+    const seed = parseInt(el.seed.value, 10) || 1;
+    // steps = phase steps done so far; H = exploration constant used by each simulation (kept so a replay is identical)
+    S = { rng: mulberry32(seed), uid: 0, sim: 0, phase: 0, cur: null, root: null, steps: 0, H: H || [] };
+    S.root = mk(null, null);
+  }
+  function init() { build(); render(); }
+  function undo() {
+    if (S.steps === 0) return;
+    const target = S.steps - 1, H = S.H.slice();
+    build(H);
+    for (let i = 0; i < target; i++) advance();
+    S.H.length = S.sim + (S.phase > 0 ? 1 : 0);
+    render();
+  }
+
+  // ① selection + expansion
+  function doSelect() {
+    let cc = S.H[S.sim];
+    if (cc === undefined) {
+      const c = parseFloat(el.c.value);
+      cc = Number.isFinite(c) ? c : 0.7;
+      S.H[S.sim] = cc;
+    }
+    S.steps++;
+    let node = S.root;
+    const path = [node], steps = [];
+    let created = null;
+    for (;;) {
+      if (node.untried.length > 0) {
+        const idx = Math.floor(S.rng() * node.untried.length);
+        const left = node.untried.map((a) => a.label);
+        const act = node.untried.splice(idx, 1)[0];
+        created = mk(node, act);
+        path.push(created);
+        steps.push({ type: 'expand', node, chosen: act.label, left });
+        break;
+      }
+      if (node.kids.length === 0) { steps.push({ type: 'leaf', node }); break; }
+      const logN = Math.log(Math.max(1, node.visits));
+      const rows = node.kids.map((k) => {
+        const mean = k.rew[node.actor] / k.visits;
+        const bonus = cc * Math.sqrt(logN / k.visits);
+        return { kid: k, mean, n: k.visits, bonus, uct: mean + bonus };
+      });
+      let best = rows[0];
+      for (const r of rows) if (r.uct > best.uct) best = r;
+      steps.push({ type: 'uct', node, rows, best, logN, actor: node.actor, c: cc });
+      node = best.kid;
+      path.push(node);
+    }
+    S.cur = { n: S.sim + 1, path, steps, created, roll: null, back: null, mode: el.mode.value };
+    S.phase = 1;
+  }
+
+  // ② rollout (or model value at the leaf)
+  function doRollout() {
+    S.steps++;
+    const cur = S.cur, leaf = cur.path[cur.path.length - 1], cum = leaf.cum;
+    if (cur.mode === 'rollout') {
+      const vp = cum.map((e) => Math.round(BASE + e + SD * gauss()));
+      const max = Math.max(...vp);
+      const winners = vp.map((v, i) => (v === max ? i : -1)).filter((i) => i >= 0);
+      const order = [0, 1, 2, 3].map((i) => ({ i, v: vp[i], t: S.rng() })).sort((a, b) => b.v - a.v || a.t - b.t);
+      const rank = []; order.forEach((o, pos) => { rank[o.i] = pos + 1; });
+      const win = vp.map((v, i) => (winners.includes(i) ? 1 / winners.length : 0));
+      const rs = rank.map((r) => (4 - r) / 3);
+      const reward = win.map((w, i) => WIN_W * w + (1 - WIN_W) * rs[i]);
+      cur.roll = { kind: 'rollout', cum, vp, rank, win, rs, reward, tied: winners.length > 1 };
+    } else {
+      const mu = cum.map((e) => BASE + e);
+      const avg = mu.reduce((a, b) => a + b, 0) / 4;
+      const noise = [0, 1, 2, 3].map(() => 0.04 * gauss());
+      const reward = mu.map((m, i) => clamp(0.35 + 0.06 * (m - avg) + noise[i], 0, 1));
+      cur.roll = { kind: 'model', cum, mu, avg, noise, reward };
+    }
+    S.phase = 2;
+  }
+
+  // ③ back-up
+  function doBack() {
+    S.steps++;
+    const cur = S.cur, reward = cur.roll.reward;
+    cur.back = cur.path.map((n) => {
+      const b = { node: n, n0: n.visits, r0: n.rew.slice() };
+      n.visits++;
+      for (let i = 0; i < 4; i++) n.rew[i] += reward[i];
+      b.n1 = n.visits; b.r1 = n.rew.slice();
+      return b;
+    });
+    S.sim++;
+    S.phase = 0;
+  }
+
+  function advance() { if (S.phase === 0) doSelect(); else if (S.phase === 1) doRollout(); else doBack(); }
+  function finishCurrent() { if (S.phase === 0) return; while (S.phase !== 0) advance(); }
+  function runSims(k) { finishCurrent(); for (let i = 0; i < k; i++) { doSelect(); doRollout(); doBack(); } }
+
+  // ---------- rendering ----------
+  function treeHTML(n, onPath, created) {
+    const mean = n.visits > 0 && n.mover !== null ? n.rew[n.mover] / n.visits : null;
+    let head;
+    if (n.depth === 0) {
+      head = `<b>根節點</b> ${chip(0)} 選職業 <span class="nmeta">n=${n.visits}</span>`;
+    } else {
+      head = `${chip(n.mover)} <b>${n.label}</b> <span class="nmeta">n=${n.visits}` +
+        (mean === null ? '' : ` · 平均(${SEAT[n.mover]}) ${f2(mean)}`) + '</span>' +
+        (mean === null ? '' : `<span class="mbar" title="平均報酬"><i style="width:${Math.round(mean * 100)}%"></i></span>`) +
+        (n === created ? '<span class="tag-new">新</span>' : '');
+    }
+    const un = n.untried.length ? `<div class="untried">還沒試：${n.untried.map((a) => a.label).join('、')}</div>` : '';
+    const kids = n.kids.length ? `<div class="kids">${n.kids.map((k) => treeHTML(k, onPath, created)).join('')}</div>` : '';
+    return `<div class="node${onPath.has(n) ? ' onpath' : ''}"><div class="nhead">${head}</div>${un}${kids}</div>`;
+  }
+
+  function decideHTML() {
+    const kids = S.root.kids;
+    if (!kids.length) return '<p class="muted">還沒有任何模擬。按上面的「① 選擇與擴展」開始。</p>';
+    const total = kids.reduce((a, k) => a + k.visits, 0) || 1;
+    let best = kids[0];
+    for (const k of kids) {
+      const km = k.visits ? k.rew[0] / k.visits : 0, bm = best.visits ? best.rew[0] / best.visits : 0;
+      if (k.visits > best.visits || (k.visits === best.visits && km > bm)) best = k;
+    }
+    const rows = kids.map((k) => {
+      const mean = k.visits ? k.rew[0] / k.visits : 0;
+      return `<tr class="${k === best ? 'best' : ''}"><td>${k.label}</td><td class="num">${k.visits}</td>` +
+        `<td><div class="vbar"><i style="width:${Math.round((k.visits / total) * 100)}%"></i></div></td>` +
+        `<td class="num">${k.visits ? f2(mean) : '—'}</td></tr>`;
+    }).join('');
+    const unt = S.root.untried.length ? `<p class="muted">還沒試過：${S.root.untried.map((a) => a.label).join('、')}</p>` : '';
+    return `<div class="tw"><table><tr><th>動作</th><th class="num">訪問次數</th><th>佔比</th><th class="num">平均報酬(A)</th></tr>${rows}</table></div>` +
+      unt + `<p>規則：選<b>訪問次數最多</b>的（相同時選平均較高的）→ 目前是 <b>${best.visits ? best.label : '（尚無）'}</b>。</p>` +
+      `<p class="muted">模擬 ${S.sim} 次。樹每次決策都重建；這裡只是顯示目前累積的結果。</p>`;
+  }
+
+  function cardSelect(cur) {
+    let h = '';
+    for (const s of cur.steps) {
+      if (s.type === 'uct') {
+        const rows = s.rows.map((r) => `<tr class="${r === s.best ? 'best' : ''}"><td>${nodeLabel(r.kid)}</td>` +
+          `<td class="num">${f2(r.mean)}</td><td class="num">${r.n}</td><td class="num">${f2(r.bonus)}</td><td class="num"><b>${f2(r.uct)}</b></td></tr>`).join('');
+        h += `<div class="step"><div class="why">在「${pathName(s.node)}」所有動作都試過了，改用 UCT 選。行動者 ${chip(s.actor)}，父節點 n=${s.node.visits}，ln n = ${f2(s.logN)}，c = ${s.c}。</div>` +
+          `<div class="tw"><table><tr><th>動作</th><th class="num">平均報酬(${SEAT[s.actor]})</th><th class="num">n</th><th class="num">c×√(ln n ÷ n)</th><th class="num">UCT</th></tr>${rows}</table></div>` +
+          `<div class="why" style="margin-top:4px">UCT 最高的是「${nodeLabel(s.best.kid)}」（${f2(s.best.mean)} + ${f2(s.best.bonus)} = ${f2(s.best.uct)}），走進去。</div></div>`;
+      } else if (s.type === 'expand') {
+        h += `<div class="step"><div class="why">在「${pathName(s.node)}」還有 ${s.left.length} 個沒試過的動作（${s.left.join('、')}），不用 UCT，隨機挑一個：<b>${s.chosen}</b>。新增這個節點，這次擴展到此為止。</div></div>`;
+      } else {
+        h += `<div class="step"><div class="why">「${pathName(s.node)}」是這個玩具樹的最底層（不再往下展開），直接從這裡 rollout。</div></div>`;
+      }
+    }
+    return h;
+  }
+
+  function cardRoll(cur) {
+    const r = cur.roll;
+    if (r.kind === 'rollout') {
+      const rows = [0, 1, 2, 3].map((i) => `<tr><td>${chip(i)}</td><td class="num">${r.cum[i] >= 0 ? '+' : ''}${r.cum[i]}</td><td class="num"><b>${r.vp[i]}</b></td>` +
+        `<td class="num">${r.rank[i]}</td><td class="num">${f2(r.win[i])}</td><td class="num">${f2(r.rs[i])}</td>` +
+        `<td class="num">0.6×${f2(r.win[i])} + 0.4×${f2(r.rs[i])} = <b>${f3(r.reward[i])}</b></td></tr>`).join('');
+      return `<div class="why">從這個局面開始，四個座位都隨機打到終局。玩具規則：終局分數 = ${BASE} + 這條路線的效果 + 隨機雜訊（σ=${SD}，取整數）。再把分數換成報酬。</div>` +
+        `<div class="tw"><table><tr><th>座位</th><th class="num">路線效果</th><th class="num">終局分</th><th class="num">名次</th><th class="num">勝</th><th class="num">名次分</th><th class="num">報酬 = 0.6×勝 + 0.4×名次分</th></tr>${rows}</table></div>` +
+        (r.tied ? '<div class="why" style="margin-top:4px">有同分第一：勝由同分的人平分，名次依平手規則排。</div>' : '');
+    }
+    const rows = [0, 1, 2, 3].map((i) => `<tr><td>${chip(i)}</td><td class="num">${f2(r.mu[i])}</td>` +
+      `<td class="num">0.35 + 0.06×(${f2(r.mu[i])} − ${f2(r.avg)}) ${r.noise[i] >= 0 ? '+' : '−'} ${f3(Math.abs(r.noise[i]))}</td><td class="num"><b>${f3(r.reward[i])}</b></td></tr>`).join('');
+    return `<div class="why">不打到終局：隨機打 40 步（這裡省略）後，價值模型直接預測每個座位的報酬。下面的函式只是示意，真實是 LightGBM／MLP。</div>` +
+      `<div class="tw"><table><tr><th>座位</th><th class="num">預期分</th><th class="num">預測計算</th><th class="num">報酬</th></tr>${rows}</table></div>`;
+  }
+
+  function cardBack(cur) {
+    const rows = cur.back.map((b) => {
+      const cells = [0, 1, 2, 3].map((i) => `<td class="num">${f2(b.r0[i])} → <b>${f2(b.r1[i])}</b></td>`).join('');
+      const mean = b.node.mover === null ? '—' : f2(b.r1[b.node.mover] / b.n1);
+      return `<tr><td>${b.node.depth === 0 ? '根節點' : nodeLabel(b.node)}</td><td class="num">${b.n0} → <b>${b.n1}</b></td>${cells}<td class="num">${mean}</td></tr>`;
+    }).join('');
+    const rw = cur.roll.reward.map((x, i) => `${SEAT[i]} +${f3(x)}`).join('，');
+    return `<div class="why">這次的報酬（${rw}）加到路徑上每個節點：n 加 1，四個座位的總報酬各加上去。平均 = 總報酬 ÷ n，所以不會越來越大。</div>` +
+      `<div class="tw"><table><tr><th>節點</th><th class="num">n</th><th class="num">Σ報酬 A</th><th class="num">Σ報酬 B</th><th class="num">Σ報酬 C</th><th class="num">Σ報酬 D</th><th class="num">平均(選它的座位)</th></tr>${rows}</table></div>`;
+  }
+
+  function logHTML() {
+    const cur = S.cur;
+    const off = '<div class="why">尚未執行。</div>';
+    const c = (title, on, body) => `<div class="card${on ? '' : ' off'}"><h3>${title}</h3>${on ? body : off}</div>`;
+    if (!cur) {
+      return c('① 選擇與擴展', false, '') + c('② Rollout／估值', false, '') + c('③ 回傳報酬', false, '');
+    }
+    return c('① 選擇與擴展', true, cardSelect(cur)) +
+      c(cur.mode === 'rollout' ? '② Rollout：隨機打到終局' : '② 價值模型估值', !!cur.roll, cur.roll ? cardRoll(cur) : '') +
+      c('③ 回傳報酬', !!cur.back, cur.back ? cardBack(cur) : '');
+  }
+
+  function render() {
+    const cur = S.cur;
+    el.step.textContent = '下一步：' + PHASE_LABEL[S.phase] + ' →';
+    el.prev.disabled = S.steps === 0;
+    const onPath = new Set(cur ? cur.path : []);
+    el.tree.innerHTML = treeHTML(S.root, onPath, cur ? cur.created : null);
+    el.decide.innerHTML = decideHTML();
+    el.log.innerHTML = logHTML();
+    el.logTitle.textContent = cur ? `第 ${cur.n} 次模擬${S.phase === 0 ? '（已完成）' : '（進行中）'}` : '本次模擬';
+    el.status.innerHTML = `已完成 <b>${S.sim}</b> 次模擬 · 根節點訪問數 <b>${S.root.visits}</b> · 下一步 <b>${PHASE_LABEL[S.phase]}</b>`;
+  }
+
+  function renderAnswer() {
+    const effTxt = (e) => e.map((x, i) => (x ? `${SEAT[i]} ${x > 0 ? '+' : ''}${x}` : '')).filter(Boolean).join('、') || '無';
+    const rows = [];
+    for (const r of ROLES) rows.push(`<tr><td>${r.label}</td><td>${effTxt(r.eff)}</td></tr>`);
+    for (const k of Object.keys(A1)) for (const [l, v] of A1[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → A ${l}</td><td>${effTxt(mkA(v))}</td></tr>`);
+    for (const k of Object.keys(A2)) for (const [l, e] of A2[k]) rows.push(`<tr><td>${ROLES.find((r) => r.role === k).label} → … → B ${l}</td><td>${effTxt(e)}</td></tr>`);
+    el.answer.innerHTML = `<p class="muted">每個座位的期望終局分 = ${BASE} + 路線上所有效果的總和；實際分數再加雜訊 σ=${SD}。效果相對於雜訊很小，所以單次 rollout 幾乎看不出差別，要靠很多次模擬的平均。` +
+      `A 的最佳路線：選建築師（+2）、蓋 Small Market（+1），再看 B 的回應（Indigo Plant 會讓 A −1.5）。</p>` +
+      `<div class="tw"><table><tr><th>路線上的一步</th><th>期望分效果</th></tr>${rows.join('')}</table></div>`;
+  }
+
+  el.step.addEventListener('click', () => { advance(); render(); });
+  el.prev.addEventListener('click', undo);
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target && e.target.tagName;
+    if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); advance(); render(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); undo(); }
+  });
+  el.fin.addEventListener('click', () => { if (S.phase === 0) advance(); finishCurrent(); render(); });
+  el.r10.addEventListener('click', () => { runSims(10); render(); });
+  el.r100.addEventListener('click', () => { runSims(100); render(); });
+  el.reset.addEventListener('click', init);
+  el.seed.addEventListener('change', init);
+  el.mode.addEventListener('change', init);
+  renderAnswer();
+  init();
+})();
+</script>
+
+</body>
+</html>

@@ -26,6 +26,7 @@
 | `docs/models.md` | 局面估值模型的研發紀錄與目前狀況（每個模型的資料、勝率、狀態；新增正式模型時補一列） |
 | `docs/release-notes-1.0.0.md` | 1.0.0 的發佈說明（相容承諾的內容；之後的版本改了什麼看 `docs/versions.json`） |
 | `docs/runpod.md` | RunPod：開哪種 pod、第一次設定、SSH 通道、長時間工作、把模型帶回本機、費用、重現性 |
+| `docs/mcts-walkthrough.html` | MCTS 逐步演示（單一靜態 HTML，瀏覽器直接開；玩具對局，展示選擇／擴展／rollout／回傳與報酬、UCT 計算；→／↓ 下一步、←／↑ 上一步）；與真實引擎的 `MctsStrategy` 行為不同處只在玩具規則與示意價值模型，改 MCTS 的選擇或報酬公式時同步 |
 | `docs/experiments.md` | 實驗設定索引：`tournaments/`、`sweeps/round*`、`mcts/` 各是什麼、怎麼重跑 |
 | `rules.md` | 遊戲規則（第 1～6 節 3 人局，第 7 節 4 人局差異） |
 | `Engine/` | 規則引擎 `Game/`、策略 `Strategies/`、模擬與統計 `Simulation/`、事件 `Events/`；細節見 `Engine/CLAUDE.md` |
