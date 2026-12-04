@@ -51,7 +51,7 @@
             "「逐步看搜尋」可繼續模擬超出設定次數（假設情境）：SearchTraceTarget.ExtraSimulations、SearchTrace.BaseSimulations、SearchTraceCapture.Capture 的 extraSimulations 參數；前面的模擬與真實決策逐一相同，對局與其他結果不變。新增 SearchTraceTree.ChoiceTrajectory（選擇隨模擬次數的變化）。",
             "決策邏輯與規則都沒變：mcts 策略版本不加，hash 與舊資料不受影響。"
           ],
-          "commit": ""
+          "commit": "19612ee5149d39233848bf06b832780320fc1044"
         },
         {
           "version": "1.4.0",
