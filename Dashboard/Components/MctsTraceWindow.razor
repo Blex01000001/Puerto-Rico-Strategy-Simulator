@@ -301,15 +301,16 @@
         else
         {
             <div class="tablewrap"><table class="data">
-                <thead><tr><th class="left">@L.T("tw.th.action")</th><th>@L.T("tw.th.visits")</th><th>@L.T("tw.th.mean", seat + 1)</th></tr></thead>
+                <thead><tr><th class="left">@L.T("tw.th.action")</th><th>@L.T("tw.th.visits")</th><th>@L.T("tw.th.mean", seat + 1)</th><th title="@L.T("tw.root.uct_title")">@L.T("tw.th.uct")</th></tr></thead>
                 <tbody>
                 @foreach (int k in kids)
                 {
-                    <tr class="@(k == pick ? "chosen" : "")"><td class="left">@(k == pick ? "▶ " : "")@names!.Name(k)</td><td>@tree.Nodes[k].Visits</td><td>@F3(tree.Nodes[k].Mean(seat))</td></tr>
+                    <tr class="@(k == pick ? "chosen" : "")"><td class="left">@(k == pick ? "▶ " : "")@names!.Name(k)</td><td>@tree.Nodes[k].Visits</td><td>@F3(tree.Nodes[k].Mean(seat))</td><td>@F3(tree.Nodes[k].Mean(seat) + Trace.Exploration * Math.Sqrt(Math.Log(Math.Max(1, tree.Root.Visits)) / tree.Nodes[k].Visits))</td></tr>
                 }
                 </tbody>
             </table></div>
             <p class="note">@L.T("tw.root.pick", names!.Name(pick))</p>
+            <p class="note">@L.T("tw.root.uct_note", tree.Root.Visits, F2(Trace.Exploration))</p>
             @if (Summary != null && tree.Done == total)
             {
                 <p class="note">@(MatchesSummary(tree) ? L.T("tw.root.match", total) : L.T("tw.root.mismatch"))</p>

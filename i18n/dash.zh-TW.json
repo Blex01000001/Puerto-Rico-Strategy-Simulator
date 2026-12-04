@@ -1039,5 +1039,7 @@
   "tw.traj.stable": "從第一次出現選擇起一直是「{0}」，沒有換過。",
   "tw.traj.lastchange": "最後一次換選擇在第 {0} 次模擬之後（換成「{1}」）；共換了 {2} 次。",
   "tw.traj.th.sim": "第幾次模擬之後",
-  "tw.traj.th.choice": "選擇變成"
+  "tw.traj.th.choice": "選擇變成",
+  "tw.root.uct_title": "根節點的 UCT = 平均報酬 + c × √(ln 根 n ÷ n)：下一次模擬會優先往哪走。",
+  "tw.root.uct_note": "UCT 欄 = 平均報酬 + c × √(ln {0} ÷ n)，c = {1}：只是下一次模擬會往哪走的參考；最終選擇看訪問次數，不看 UCT。"
 }

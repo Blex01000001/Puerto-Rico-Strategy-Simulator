@@ -403,14 +403,18 @@ summary { cursor: pointer; font-weight: 500; }
       const km = k.visits ? k.rew[0] / k.visits : 0, bm = best.visits ? best.rew[0] / best.visits : 0;
       if (k.visits > best.visits || (k.visits === best.visits && km > bm)) best = k;
     }
+    const cNow = (() => { const c = parseFloat(el.c.value); return Number.isFinite(c) ? c : 0.7; })();
+    const logRoot = Math.log(Math.max(1, S.root.visits));
     const rows = kids.map((k) => {
       const mean = k.visits ? k.rew[0] / k.visits : 0;
+      const uct = k.visits ? mean + cNow * Math.sqrt(logRoot / k.visits) : null;
       return `<tr class="${k === best ? 'best' : ''}"><td>${k.label}</td><td class="num">${k.visits}</td>` +
         `<td><div class="vbar"><i style="width:${Math.round((k.visits / total) * 100)}%"></i></div></td>` +
-        `<td class="num">${k.visits ? f2(mean) : '—'}</td></tr>`;
+        `<td class="num">${k.visits ? f2(mean) : '—'}</td><td class="num">${uct === null ? '—' : f2(uct)}</td></tr>`;
     }).join('');
     const unt = S.root.untried.length ? `<p class="muted">還沒試過：${S.root.untried.map((a) => a.label).join('、')}</p>` : '';
-    return `<div class="tw"><table><tr><th>動作</th><th class="num">訪問次數</th><th>佔比</th><th class="num">平均報酬(A)</th></tr>${rows}</table></div>` +
+    return `<div class="tw"><table><tr><th>動作</th><th class="num">訪問次數</th><th>佔比</th><th class="num">平均報酬(A)</th><th class="num">UCT</th></tr>${rows}</table></div>` +
+      `<p class="muted">UCT = 平均報酬 + c × √(ln ${S.root.visits} ÷ n)（c = ${cNow}）：只是「下一次模擬會優先往哪走」的參考；最終選擇看訪問次數，不看 UCT。</p>` +
       unt + `<p>規則：選<b>訪問次數最多</b>的（相同時選平均較高的）→ 目前是 <b>${best.visits ? best.label : '（尚無）'}</b>。</p>` +
       `<p class="muted">模擬 ${S.sim} 次。樹每次決策都重建；這裡只是顯示目前累積的結果。</p>`;
   }
