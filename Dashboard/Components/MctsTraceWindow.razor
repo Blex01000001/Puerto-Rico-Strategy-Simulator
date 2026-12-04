@@ -20,6 +20,7 @@
             <button id="twin-next" type="button" @onclick="@(() => Go(pos + 1))" disabled="@(pos >= total * 3)">@L.T("tw.next")</button>
             <button class="secondary" type="button" @onclick="Finish" disabled="@(pos >= total * 3)">@L.T("tw.finish")</button>
             <button class="secondary" type="button" @onclick="@(() => Go((completed + 10) * 3))" disabled="@(pos >= total * 3)">@L.T("tw.plus10")</button>
+            <button class="secondary" type="button" @onclick="@(() => Go((completed + 100) * 3))" disabled="@(pos >= total * 3)">@L.T("tw.plus100")</button>
             <button class="secondary" type="button" @onclick="@(() => Go(total * 3))" disabled="@(pos >= total * 3)">@L.T("tw.to_end")</button>
             <button class="secondary" type="button" @onclick="@(() => Go(0))" disabled="@(pos == 0)">@L.T("tw.to_start")</button>
         </div>

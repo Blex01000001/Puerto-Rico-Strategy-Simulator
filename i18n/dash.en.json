@@ -975,6 +975,7 @@
   "tw.next": "Next →",
   "tw.finish": "Finish this simulation",
   "tw.plus10": "+10 simulations",
+  "tw.plus100": "+100 simulations",
   "tw.to_end": "Jump to the end",
   "tw.to_start": "Start over",
   "tw.progress": "{0} of {1} simulations done · next stage: {2}",
