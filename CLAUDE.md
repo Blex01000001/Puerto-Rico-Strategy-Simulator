@@ -4,7 +4,7 @@
 範圍：3 人與 4 人基礎版（`players: 3|4`，4 人局多 Prospector），無擴充、不做 5 人局。
 規則唯一依據：`rules.md`（有歧義先問，不自行假設；引擎採用的詮釋列在 `docs/TODO.md`「已知問題」）。
 
-開始新工作前先讀 `docs/TODO.md`。
+開始工作前先讀 `docs/TODO.md` 的「目前狀態」；使用者點名待辦時再讀該項。
 
 ## 讀檔規則（省 token）
 - 先用下面的地圖決定讀哪裡，只讀相關檔案，不要整個 repo 掃過。
@@ -13,6 +13,7 @@
 - `results/` 的結果檔（每個數十 MB）不要用 Read 打開；要數字就用 Runner 的輸出、`tools/` 的工具或 `python3`／`jq` 只取摘要欄位。
 - 實驗設定（`tournaments/`、`sweeps/`、`mcts/`）各資料夾做了什麼：查 `docs/experiments.md`，不用逐一打開設定檔。
 - 新增或搬移檔案時，同步更新對應的地圖（根目錄的改這裡，Engine／Dashboard 內的改各自的 `CLAUDE.md`）。
+- 先 Grep 再 Read，大檔用 offset／limit 只讀需要的段落；Edit 之後不用重讀確認。回覆不貼整段程式或 diff，說明改了哪個檔案、哪個函式、為什麼；使用者要看再貼。只在要大範圍搜尋而且只需要結論時才用 subagent。
 
 ## 地圖
 | 路徑 | 用途 |
@@ -52,6 +53,7 @@ dotnet publish Runner -c Release -o publish/runner   # 發佈 Runner（publish/ 
 ```
 - 沒有 `dotnet` 時：`apt-get update && apt-get install -y dotnet-sdk-8.0`（`dotnet-install.sh` 被網路擋住，不可用）。
 - 指令輸出很長時接 `| tail` 或 `grep`，只看需要的行。
+- **最便宜的驗證**（優先用指令；截圖與目視只在改到畫面時才做）：改引擎／策略 → `dotnet test -c Release`（全部通過；`--filter <類別>` 只跑相關的）；改 `ml/` 或 `i18n/` → `python3 -m pytest ml/tests`（或只跑 `ml/tests/test_i18n.py`）；改 Dashboard → `dotnet build -c Release Dashboard`（0 Error）。常見修改的步驟在 `Engine/CLAUDE.md`、`Dashboard/CLAUDE.md`、`ml/CLAUDE.md` 的「常見修改」。
 
 ## 全專案規則（不要改回去；要推翻先討論）
 - 相依方向：Runner、Dashboard、Tests 只參考 Engine；Engine 不得引用 Blazor、UI 或 Windows 專用 API（要能在 RunPod Linux 獨立執行）。Dashboard 頁面裡可以不靠畫面測的邏輯（統計、表單轉換）放 `Engine/Simulation/` 並加單元測試；UI 文字不寫死在 Engine，由呼叫端傳查表函式（例：`ResultSummary.ToMarkdown(r, a, L.T)`）。
@@ -92,23 +94,29 @@ dotnet publish Runner -c Release -o publish/runner   # 發佈 Runner（publish/ 
 - 回覆用繁體中文；commit 訊息用英文。
 - 目前以 4 人局為主：3 人局的議題（調參、模型、實驗）先擱置，記在 `docs/TODO.md`「擱置」，不主動做；使用者指定擱置的待辦也放在那裡。
 - 訊息常分「待處理事項」（直接改）與「待討論事項」（只分析、給建議，不改程式）。
-- 改輸出格式（設定／結果 JSON 欄位）、引入建置工具、改架構前先問。
+- 需求不明確、會改變輸出結果，或要改輸出格式（設定／結果 JSON 欄位）、引入建置工具、改架構時，先問再改。
 - 做完一種之後可能重複的新類型修改，就在對應的 `CLAUDE.md` 補一條改法；發現新的雷也補上。
 
 ## Git 規則
 - 開發分支 `claude/cool-cerf-xsrphb`。它的 PR 合併後，新工作先從最新 `main` 重開：
   `git fetch origin main && git checkout -B claude/cool-cerf-xsrphb origin/main`（推送用 `--force-with-lease`）。
-- 使用者說「合併到 main」時：用 GitHub MCP 工具建立 PR 再 merge（`expectedHeadSha` 用完整 40 字元 SHA）。`create_pull_request` 可能回 502 但其實已建立：重試前先 `list_pull_requests`（`state: open`）。
+- 不直接在 `main` 上 commit。工作完成後 push 並開 PR，只開不合併，除非使用者要求。
+- 使用者說「合併到 main」時：先查分支是否已有開著的 PR（`gh api repos/{owner}/{repo}/pulls -f state=open --method GET`），沒有再建立，然後 `gh api -X PUT repos/{owner}/{repo}/pulls/<號>/merge -f sha=<完整 40 字元 SHA> -f merge_method=merge`（GitHub MCP 已停用、GraphQL 被擋，`gh pr` 不能用，只能用 `gh api` REST）。合併前看一下 CI（`commits/<sha>/check-runs`）並回報失敗項目。
 - 改寫 main 歷史只有使用者明確說「改寫 main 歷史」才做；先備份分支、驗證檔案樹不變，用 `--force-with-lease=<分支>:<舊SHA>`。
 - 每完成一個獨立的修改就 commit；過去的修改用 `git log` 查。
 
 ## TODO 維護（`docs/TODO.md`）
-- 每次 commit 一併更新：做完的刪掉、新發現的加進去、不適用的刪掉或改寫。
+- 每次 commit 一併更新：做完的刪掉、新發現的加進去、不適用的刪掉或改寫，並更新開頭的「目前狀態」。
 - 只記目前狀態，不寫歷史；每項一行為主。
 - 使用者說「做待辦 N」以這份檔案的編號為準；整理時可重新編號。
 
 ## Commit 後的回報
 每次 commit 並 push 後，回覆包含三段，內容與 `docs/TODO.md` 一致：
+第 2、3 段只寫有變動的項目，沒變動的寫「其餘見 TODO #編號」，不整份重貼。
 1. **已改善項目／問題**
 2. **尚待改善項目／問題、已知問題**
 3. **建議改善方向或功能**
+
+## CLAUDE.md 自身的維護
+- 超過約 150 行時，把只有特定任務才用得到的內容移到 `docs/`（資料夾內的細節放各自的 `CLAUDE.md`），這裡留一行指引；不要用 `@路徑` 引用（會每次啟動都載入）。
+- 內容和程式不一致時，以程式為準並順手修正文件。
