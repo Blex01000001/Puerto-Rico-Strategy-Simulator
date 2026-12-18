@@ -96,8 +96,8 @@ dotnet publish Runner -c Release -o publish/runner   # 發佈 Runner（publish/ 
 - 做完一種之後可能重複的新類型修改，就在對應的 `CLAUDE.md` 補一條改法；發現新的雷也補上。
 
 ## Git 規則
-- 開發分支 `claude/cool-cerf-xsrphb`。它的 PR 合併後，新工作先從最新 `main` 重開：
-  `git fetch origin main && git checkout -B claude/cool-cerf-xsrphb origin/main`（推送用 `--force-with-lease`）。
+- 開發分支用該 session 指定的 `claude/<主題>` 分支（舊的固定分支 `claude/cool-cerf-xsrphb` 已不用）。它的 PR 合併後，新工作先從最新 `main` 重開：
+  `git fetch origin main && git checkout -B <分支> origin/main`（推送用 `--force-with-lease`）。
 - 使用者說「合併到 main」時：用 GitHub MCP 工具建立 PR 再 merge（`expectedHeadSha` 用完整 40 字元 SHA）。`create_pull_request` 可能回 502 但其實已建立：重試前先 `list_pull_requests`（`state: open`）。
 - 改寫 main 歷史只有使用者明確說「改寫 main 歷史」才做；先備份分支、驗證檔案樹不變，用 `--force-with-lease=<分支>:<舊SHA>`。
 - 每完成一個獨立的修改就 commit；過去的修改用 `git log` 查。
