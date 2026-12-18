@@ -172,6 +172,7 @@
         "3": {
           "buildThreshold": 5,
           "randomTies": 0,
+          "settlerCornOffer": 0,
           "tieBuild": "",
           "tieGood": "",
           "tieOpponent": 0,
@@ -181,6 +182,7 @@
         "4": {
           "buildThreshold": 4,
           "randomTies": 0,
+          "settlerCornOffer": 3,
           "tieBuild": "",
           "tieGood": "",
           "tieOpponent": 0,
