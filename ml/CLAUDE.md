@@ -38,7 +38,7 @@ Python 子專案：產生資料用 Runner（C#），訓練在這裡，推論在 
 ## 常見修改
 - **換特徵**：不要改舊版。在 Engine 新增特徵集（`FeaturesV{N}.cs`，登錄進 `FeatureSets.All`，`LatestVersion` 加 1）→ 用 `Runner --dump-positions … --feature-version N`（ML UI「模擬對局採樣」的「特徵版本」，預設最新版）重新產生資料 → 重訓。舊版的模型與資料照常可用（`positions.load` 一次只能讀同一版的資料）。`Tests/Data/tiny-lgbm.*` 是版本 1 的固定樣本，不用重產。
 - **改 dump 格式**：C# 遞增 `PositionDump.FormatVersion`，同步 `positions.FORMAT_VERSION` 與 `record_dtype`，兩邊測試一起跑。
-- **加訓練參數**：加進 `train_options.py` 的 `LGBM_DEFAULTS`／`MLP_DEFAULTS`、`train()` 的 `params`（會寫進 `.meta.json`）與 argparse；**同步 `fingerprint.LGBM_OPTIONS`／`MLP_OPTIONS`**（影響模型的放白名單，不影響的放 `IGNORED_OPTIONS`；`tests/test_fingerprint.py` 會在漏掉時失敗）；測試在 `tests/test_train.py`；UI：補 `i18n/ml.*.json` 的 `param.<名稱>`、`pdoc.*` 與 `ui.py` 的 `PARAM_DEFAULTS`／`PARAM_DOC_ROWS`（`tests/test_i18n.py` 會檢查每個預設參數都有 `param.*`）。
+- **加訓練參數**：加進 `train_options.py` 的 `LGBM_DEFAULTS`／`MLP_DEFAULTS`、`train()` 的 `params`（會寫進 `.meta.json`）與 argparse；**同步 `fingerprint.LGBM_OPTIONS`／`MLP_OPTIONS`**（影響模型的放白名單，不影響的放 `IGNORED_OPTIONS`；`tests/test_fingerprint.py` 會在漏掉時失敗）；測試在 `tests/test_train.py`；UI：補 `i18n/ml.*.json` 的 `param.<名稱>`、`pdoc.*` 與 `mlui/common.py` 的 `PARAM_DEFAULTS`、`mlui/train.py` 的 `PARAM_DOC_ROWS`（`tests/test_i18n.py` 會檢查每個預設參數都有 `param.*`）。
 - **改 hash 的內容**（新增或移除進配方的欄位）：所有舊 hash 會變成「不同」，改前先問使用者；舊檔缺的欄位要有預設值（見 `DEFAULT_LIMITS`）。
 - **新模型種類**：Engine 要先能推論（`ValueModel.cs` 加類別＋與 Python 一致的測試），再寫訓練腳本；輸出格式不變的改寫（例如 MLP 改 PyTorch）只要 `.check.txt` 與 C# 比對一致。
 - **管線頁加欄位**、其他頁面的做法：見 `ml/docs/ui-notes.md`「常見修改」。
