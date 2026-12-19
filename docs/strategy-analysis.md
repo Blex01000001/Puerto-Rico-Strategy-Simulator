@@ -569,6 +569,15 @@ cheap-engine 的勝率（±0.6）：
 - **對 MCTS 驗證**（MCTS 對 3 個 cheap，960 局，種子 9494）：`roleCoinWeight` 2→MCTS 46.5%；**3→33.9%**（差 12.6 個百分點，顯著）；4→34.1%；3＋`earlyMayor` 10→35.4%。**採用 4 人局 `roleCoinWeight` 3**（3 人局不變；只改預設值）。
 - 新預設下四張 cheap 桌（100,008／10,008 局）：corn＋premium＋build 桌 cheap 49.7%（premium 24.8%、corn 15.8%、build 9.7%）；build＋cheap＋harbor＋wharf-rush 桌 70.0%；wharf-premium＋build＋cheap＋harbor 桌 59.3%；wharf-premium＋wharf-rush＋harbor＋cheap 桌 81.6%。cheap 對 MCTS 的差距從 46.5%（MCTS 勝率）縮到 33.9%，是目前最小。
 
+### 9.5 corn-shipper 的 Settler 估值與 cheap-engine 的大型建築（第 18 輪，`sweeps/round18/`，4 人局）
+
+做法：corn-shipper 加實驗參數 `settlerCornOffer`（有玉米種植園面朝上時，Settler 職業價值加這個數；7.4 的「只搶種植園」變體比它強，暗示 Settler／玉米估值偏低），在 corn＋premium＋harbor＋build 桌掃描（24,000 局、balanced、種子 1818）。玉米種植園價值（10→14、20）、其他種植園價值、採石場價值、玉米 slot 價值、Settler 一般加分都沒有影響或有害（±0.3，玉米本來就已是最高分）。
+
+- **`settlerCornOffer` 掃描**（corn-shipper 勝率，基準 0 = 14.3%）：1：16.0%、2：16.7%、3：17.1%、4：17.0%、5：16.9%、8：16.8%（3 以上持平）。**採用 4 人局 3**（3 人局維持 0，擱置）。
+- **其他桌驗證**（48,000 局，新種子）：corn＋cheap＋build＋harbor 桌 9.9%→11.6%、corn＋wharf-premium＋harbor＋build 桌 29.8%→34.0%（平均分 +1.2、+1.2）。方向一致，+1.7～+4.2 個百分點。
+- **對 MCTS 驗證**（`mcts/4p-mcts300-vs-corn-offer{0,3}.json`，MCTS 300 次對 corn-shipper＋premium＋build，960 局，種子 7373）：MCTS 勝率 60.9%→60.4%（沒有變弱，誤差約 ±3），corn-shipper 14.0%→15.3%。
+- **cheap-engine 大型建築（TODO 2，未採用）**：試了「手上金幣超過 8／12／16 時，3 階以上建築加 0／3／6 分」（corn＋premium＋build 桌，24,000 局），12 個格點全部 49.8%、平均分 42.1 完全相同，也就是 cheap 在買建築的時機幾乎不會同時有那麼多金幣、或門檻之下它根本不選大型建築；與 9.1 的 `highBuildBonus` 無影響一致。程式沒有保留。結論：「建築只買到第 2 階」不是靠加分就能改的，要改需要整個建築路線（先存錢、略過便宜建築），目前沒有證據值得做。
+
 ## 10. MCTS＋學習型局面價值函數（`valueModel`，`ml/`、`mcts/value/`）
 
 做法：把 MCTS 第 3 步（rollout）換成模型估值。葉節點展開後不再隨機往下打，而是由模型從每個座位的視角估計該座位的回傳值（0.6×勝＋0.4×名次分，與 rollout 同一尺度）；選擇、展開、回傳不變，終局葉節點用真實分數。特徵 430 個（`ValueFeatures.cs`：全域狀態＋依「自己、下家…」排列的四個玩家區塊，含目前分數與名次）。訓練在 Python（LightGBM／NumPy MLP），推論在 Engine 內用純 C#（與 Python 預測一致）。流程見 `ml/README.md`。**成效只看對戰勝率**；驗證集 MSE 只當作檢查。
