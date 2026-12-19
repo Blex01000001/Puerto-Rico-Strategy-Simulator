@@ -203,7 +203,7 @@ public class GoldenTests
         handWritten = StrategyRegistry.HandWrittenNames.ToArray(),
         seatOrders = SeatParams.SeatOrders,
         mctsParamOrder = SeatParams.MctsFirst,
-    }, Pretty) + "\n";
+    }, Pretty).Replace("\r\n", "\n") + "\n"; // .NET 8 writes indented JSON with Environment.NewLine (CRLF on Windows); the file is LF
 
     [Fact]
     public void Engine_Info_File_Matches_The_Code()
