@@ -18,7 +18,7 @@
 ## 地圖
 | 路徑 | 用途 |
 |---|---|
-| `README.md` | 給第一次看的人：目的與可重現性、MCTS＋GBDT／MLP 架構、訓練流程、模型概況（數字來自 `docs/models.md`／分析文件第 10 節，更新時同步；手寫策略的 4 人局數字是規則版本 2，模型是規則版本 1 的資料訓練、在規則版本 2 重測）、手寫策略、快速開始。`README.md` 是英文版、`README.zh-TW.md` 是中文版，兩份內容要同步改 |
+| `README.md` | 給第一次看的人：目的與可重現性、MCTS＋GBDT／MLP 架構、訓練流程、模型概況（數字來自 `docs/models.md`／分析文件第 10 節，更新時同步；手寫策略的 4 人局數字是規則版本 2，模型是規則版本 1 的資料訓練、在規則版本 2 重測）、手寫策略、快速開始。`README.md` 是英文版、`README.zh-TW.md` 是中文版，兩份內容要同步改；README 的圖在 `docs/img/`（`make_model_winrates.py`、`make_readme_charts.py` 從數字畫 PNG，數字改了要重畫） |
 | `docs/TODO.md` | 待辦、已知問題、想法（目前狀態） |
 | `docs/strategy-analysis.md` | 策略分析與結論（第 0 節座位偏差、1～2 對戰、3～4 調參、5 MCTS、7 Wharf／壟斷、8 同分、9 陪練、10 學習型價值函數，10.4 資料局數與模型大小） |
 | `docs/versions.json` | 版本控管清單：規則版本、引擎版本、特徵版本、資料格式版本與每個策略的策略版本，各自的版本號、commit 與每個版本的修改內容（兩個 UI 的「版本控管」頁讀它；規則見下面「版本與 hash」） |
@@ -33,7 +33,7 @@
 | `Engine/` | 規則引擎 `Game/`、策略 `Strategies/`、模擬與統計 `Simulation/`、事件 `Events/`；細節見 `Engine/CLAUDE.md` |
 | `Runner/Program.cs` | 命令列：`--config --games --seed --threads --out --resume --replay --sweep --dump-positions --dump-rate --dump-gzip --feature-version --help` |
 | `Dashboard/` | Blazor Web App（九頁：HOME、模擬、結果、總覽、比較、回放、參數掃描、設定檔、版本控管）；細節見 `Dashboard/CLAUDE.md` |
-| `Tests/` | xUnit，只參考 Engine。規則：`SetupTests`、`SettlerMayorTests`、`BuilderCraftsmanTests`、`TraderCaptainTests`、`EndGameScoringTests`、`FourPlayerTests`、`BuildingRecordTests`；模擬：`SimulationTests`（fuzz／重現／續跑／取消）、`SearchTraceTests`（回放記錄某次 MCTS 搜尋：與搜尋摘要一致、記錄不改變對局、提前結束、樹重建）、`SweepTests`；策略：`StrategyTests`、`MctsTests`、`ValueModelTests`（推論與 Python 一致、特徵視角、dump 可重現；固定資料在 `Tests/Data/`）、`FeatureSetTests`；Dashboard 用的統計與表單邏輯：`ResultAnalysisTests`（含 `ResultSummary`，用 `i18n/dash.*.json` 的文字）、`GameFilterTests`、`ResultComparisonTests`、`TournamentOverviewTests`、`ResultFilesTests`、`SeatParamsTests`；版本：`VersionTests`（黃金樣本：規則或策略的行為變了卻沒進版就失敗；版本清單、`ml/strategy-params.json`、`ml/engine-info.json` 與程式一致；`StrategyRegistry.Resolve`）、`EngineInfoTests`；情境用 `Tests/Sc.cs`（`Sc.Start` 指定總督與職業） |
+| `Tests/` | xUnit，只參考 Engine。規則：`SetupTests`、`SettlerMayorTests`、`BuilderCraftsmanTests`、`TraderCaptainTests`、`EndGameScoringTests`、`FourPlayerTests`、`BuildingRecordTests`；模擬：`SimulationTests`（fuzz／重現／續跑／取消）、`SearchTraceTests`（回放記錄某次 MCTS 搜尋：與搜尋摘要一致、記錄不改變對局、提前結束、樹重建）、`SweepTests`、`PositionDumpGzipTests`（dump 的 gzip 寫入）；策略：`StrategyTests`、`MctsTests`、`ValueModelTests`（推論與 Python 一致、特徵視角、dump 可重現；固定資料在 `Tests/Data/`）、`FeatureSetTests`；Dashboard 用的統計與表單邏輯：`ResultAnalysisTests`（含 `ResultSummary`，用 `i18n/dash.*.json` 的文字）、`GameFilterTests`、`ResultComparisonTests`、`TournamentOverviewTests`、`ResultFilesTests`、`SeatParamsTests`；版本：`VersionTests`（黃金樣本：規則或策略的行為變了卻沒進版就失敗；版本清單、`ml/strategy-params.json`、`ml/engine-info.json` 與程式一致；`StrategyRegistry.Resolve`）、`EngineInfoTests`；情境用 `Tests/Sc.cs`（`Sc.Start` 指定總督與職業） |
 | `deploy/runpod/` | RunPod（或任何 Linux）：`setup.sh`（.NET 8、Python 套件、建置、發佈 Runner，可重複執行）、`start.sh`（背景啟動／停止 ML UI 與 Dashboard，只綁 localhost）；說明在 `docs/runpod.md` |
 | `ml/` | MCTS 的學習型價值函數（Python 子專案）：ML UI（Streamlit，進入點 `ml/ui.py`、各頁在 `ml/mlui/`；`ml/start-ui.sh`／`.cmd`，localhost:8501，另外啟動）、訓練（LightGBM、NumPy MLP，背景工作）、產生資料的設定、正式模型 `ml/models/`＋`.meta.json`（使用者的實驗放本機工作區 `ml/local/`，被 git 忽略）、pytest；流程見 `ml/README.md`，細節與契約見 `ml/CLAUDE.md`，ML UI 畫面的細節與雷見 `ml/docs/ui-notes.md`（只在改畫面時 grep）（資料檔放 `results/ml/`） |
 | `tools/tiestats/`、`tools/sparring/`、`tools/mctsdepth/`、`tools/valuenoise/`、`tools/leafeval/` | 分析工具，不在 `PuertoRico.sln`（改 Engine 後要另外 `dotnet build -c Release tools/<名稱>`）；用法寫在各自 `Program.cs` 開頭 |
@@ -98,8 +98,9 @@ dotnet publish Runner -c Release -o publish/runner   # 發佈 Runner（publish/ 
 - 做完一種之後可能重複的新類型修改，就在對應的 `CLAUDE.md` 補一條改法；發現新的雷也補上。
 
 ## Git 規則
-- 不直接在 `main` 上 commit；每個工作用自己的 `claude/<主題>` 分支（工作階段指定分支時用指定的）。分支的 PR 合併後，新工作先從最新 `main` 開新分支：`git fetch origin main && git checkout -B <分支> origin/main`（推送用 `--force-with-lease`）。
-- 只開 PR，不要合併（除非使用者要求）。
+- 開發分支用該 session 指定的 `claude/<主題>` 分支（舊的固定分支 `claude/cool-cerf-xsrphb` 已不用）。它的 PR 合併後，新工作先從最新 `main` 重開：
+  `git fetch origin main && git checkout -B <分支> origin/main`（推送用 `--force-with-lease`）。
+- 不直接在 `main` 上 commit。工作完成後 push 並開 PR，只開不合併，除非使用者要求。
 - 使用者說「合併到 main」時：先查分支是否已有開著的 PR（`gh api repos/{owner}/{repo}/pulls -f state=open --method GET`），沒有再建立，然後 `gh api -X PUT repos/{owner}/{repo}/pulls/<號>/merge -f sha=<完整 40 字元 SHA> -f merge_method=merge`（GitHub MCP 已停用、GraphQL 被擋，`gh pr` 不能用，只能用 `gh api` REST）。合併前看一下 CI（`commits/<sha>/check-runs`）並回報失敗項目。
 - 改寫 main 歷史只有使用者明確說「改寫 main 歷史」才做；先備份分支、驗證檔案樹不變，用 `--force-with-lease=<分支>:<舊SHA>`。
 - 每完成一個獨立的修改就 commit；過去的修改用 `git log` 查。
