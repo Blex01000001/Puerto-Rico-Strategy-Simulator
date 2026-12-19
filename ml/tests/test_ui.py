@@ -303,6 +303,7 @@ def _config_dump(results, name, **meta):
         cfg = json.load(f)
     import fingerprint
     fields = {"games": cfg["games"], "seed": cfg["seed"], "rate": 0.01, "featureVersion": fingerprint.current_feature_version(),  # the form's default: the newest
+              "resolvedSeats": [fingerprint.resolve_seat(x, cfg["players"]) for x in cfg["seats"]],  # as the engine records them (current defaults, not the frozen legacy table)
               "seats": [{"id": s["id"], "strategy": s["strategy"], "params": s.get("params", {})} for s in cfg["seats"]]}
     fields.update(meta)
     return write_dump(str(results / "ml" / name), per_game=2, players=cfg["players"], **fields)
@@ -586,7 +587,7 @@ def test_pipeline_custom_combination_prefills_defaults_keeps_params_collapsed_an
     boxes = [w for w in at.text_input if w.key.startswith("pld-cp0-cheap-engine-")]
     assert boxes and all(w.value != "" for w in boxes)                                     # filled with the defaults
     assert not any("tie" in w.key or "randomTies" in w.key for w in at.text_input if w.key.startswith("pld-cp"))   # only the strategy's own parameters
-    assert [w.key.rsplit("-", 1)[1] for w in at.text_input if w.key.startswith("pld-cp1-")] == ["buildThreshold", "quarryTarget"]   # build-first
+    assert [w.key.rsplit("-", 1)[1] for w in at.text_input if w.key.startswith("pld-cp1-")] == ["buildThreshold", "quarryTarget", "roleCoinScale"]   # build-first
     # same strategy names as the Dashboard's drop-down
     assert at.selectbox(key="pld-cs0").options[0] == "Build-First" or "Build-First" in at.selectbox(key="pld-cs0").options
     assert at.selectbox(key="pld-cs0").options[-1] == "Full-Random"

@@ -1,0 +1,7 @@
+# Keep generated/text data identical on every OS (Windows CI checks out CRLF by default and LightGBM model files crashed on it)
+ml/models/*.txt text eol=lf
+ml/models/*.json text eol=lf
+ml/*.json text eol=lf
+Tests/Data/* text eol=lf
+*.bin binary
+*.gz binary
