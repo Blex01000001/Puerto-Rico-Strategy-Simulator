@@ -94,7 +94,21 @@
 
 所有模型的完整研發紀錄與參數細節請參閱 [`docs/models.md`](docs/models.md)，詳細實驗分析過程請參閱 [`docs/strategy-analysis.md`](docs/strategy-analysis.md) 第 10 節。
 
+### 什麼讓勝率提升：加大搜尋，還是先往前看
+
+![較強的 MCTS 設定對基準的勝率差：模擬次數 2 倍或 4 倍都不顯著，leafRollout 20～80 則多 14～21 個百分點](docs/img/leafrollout-levers.png)
+
+模擬次數加倍看不出差別，4 倍約多 5 個百分點（不顯著），時間卻要 4 倍；葉節點先隨機往前打幾步再交給模型估值（`leafRollout`）則多 14～21 個百分點，成本幾乎不變；打得太深（160）接近終局、模型用不上，反而退步。所以 4 人局預設是 40（[`docs/strategy-analysis.md`](docs/strategy-analysis.md) 10.8、10.10）。圖由 `docs/img/make_readme_charts.py` 畫。
+
 ## 已實作的手寫策略
+
+手寫策略同時是模型對戰的基準，所以它們自己的排名必須可信。排名對兩件事很敏感（見下圖）：模擬的座位排列方式，以及單一調過的參數。
+
+![四個手寫策略在不同座位排列下的勝率：排名隨排列改變，只有隨機排座位沒有偏差](docs/img/seat-order-bias.png)
+
+因此所有比較都用隨機或座位平衡（balanced）排列，不用固定順序（[`docs/strategy-analysis.md`](docs/strategy-analysis.md) 第 0 節）。
+
+![四個手寫策略在調整職業卡金幣權重前後的勝率：corn-to-premium 從 19.7% 升到 46.6%，build-first 從 41.1% 降到 18.9%](docs/img/handwritten-hierarchy.png)
 
 | 名稱 | 流派 |
 |---|---|

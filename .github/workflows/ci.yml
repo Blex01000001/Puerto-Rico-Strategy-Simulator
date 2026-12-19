@@ -36,4 +36,4 @@ jobs:
           python-version: "3.12"
       - run: dotnet build -c Release
       - run: python -m pip install -r ml/requirements.txt
-      - run: python -m pytest ml/tests
+      - run: python -m pytest ml/tests -v -p no:cacheprovider

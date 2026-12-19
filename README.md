@@ -94,7 +94,21 @@ The chart is drawn by `docs/img/make_model_winrates.py` from the result files (`
 
 For the full development log and parameters of every model see [`docs/models.md`](docs/models.md); for the experiment analysis see section 10 of [`docs/strategy-analysis.md`](docs/strategy-analysis.md).
 
+### What moves the win rate: search budget versus look-ahead
+
+![Win-rate gap of stronger MCTS settings over the baseline: doubling or quadrupling simulations is not significant, while leafRollout 20 to 80 adds 14 to 21 points](docs/img/leafrollout-levers.png)
+
+Doubling the simulation count changes nothing measurable and quadrupling gives about +5 points (not significant) at four times the time. Playing a few random decisions ahead before the model values a leaf (`leafRollout`) gives +14 to +21 points at almost no extra cost, and collapses when the rollout runs so deep that the model is no longer used (160). That is why 40 is the default for 4 players ([`docs/strategy-analysis.md`](docs/strategy-analysis.md) 10.8 and 10.10). The chart is drawn by `docs/img/make_readme_charts.py`.
+
 ## Hand-written strategies
+
+The hand-written strategies are also the baseline the models are measured against, so their own ranking has to be trustworthy. It is sensitive to two things, shown below: the seating order of the simulation, and a single tuned parameter.
+
+![Win rate of four hand-written strategies under different seating orders: the ranking changes with the order, and only random seating is unbiased](docs/img/seat-order-bias.png)
+
+This is why every comparison uses random or seat-balanced seating, never a fixed order ([`docs/strategy-analysis.md`](docs/strategy-analysis.md) section 0).
+
+![Win rate of four hand-written strategies before and after tuning the role-card coin weight: corn-to-premium rises from 19.7% to 46.6%, build-first falls from 41.1% to 18.9%](docs/img/handwritten-hierarchy.png)
 
 | Name | Style |
 |---|---|
