@@ -44,6 +44,15 @@
       "bump": "新增功能、策略、輸出欄位，或規則版本、策略版本加 1 時更新。",
       "entries": [
                 {
+                  "version": "1.6.0",
+                  "date": "2026-12-18",
+                  "changes": [
+                    "corn-shipper 新增參數 settlerCornOffer（面朝上有玉米種植園時，Settler 職業價值加這個數）；4 人局預設 3、3 人局 0（分析文件 9.5：4 人局勝率 14.3%→17.1%，MCTS 對 corn／premium／build 桌 60.9%→60.4% 沒變弱）。",
+                    "只改預設參數，策略版本與規則版本不加；corn-shipper 的配方 hash 改變，用到 corn-shipper 的 4 人局資料（4p-hand-a/b/c 等）要重新產生。"
+                  ],
+                  "commit": ""
+                },
+                {
           "version": "1.5.0",
           "date": "2026-12-04",
           "changes": [
