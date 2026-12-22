@@ -130,7 +130,7 @@ def test_mcts_leaf_rollout_default_matches_the_engine():
     model = {"strategy": "mcts", "params": {"valueModel": "ml/models/4p-v2.txt"}}
     assert leaf(model, 4) == 40                                                  # a value model on 4 players
     assert leaf({"strategy": "mcts", "params": {}}, 4) == 0                       # no model
-    assert leaf(model, 3) == 0                                                   # 3 players: not measured
+    assert leaf(model, 3) == 40                                                  # a value model on 3 players
     assert leaf({"strategy": "mcts", "params": {"valueModel": "m.txt", "leafRollout": 0}}, 4) == 0  # explicit wins
     assert leaf(model, 4, legacy=True) == 0                                      # files from before the engine recorded resolvedSeats
 

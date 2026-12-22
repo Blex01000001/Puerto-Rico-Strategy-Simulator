@@ -57,7 +57,7 @@ def _match_body():
         rival = st.selectbox(t("match.rival"), others, index=others.index(max(others, key=best)), key="m-rival")
     c1, c2, c3, c4 = st.columns(4)
     sims = c1.number_input(t("match.sims"), value=300, min_value=1, step=10)
-    leaf = c2.number_input(t("match.leaf_both") if table == "model" else t("match.leaf"), value=40 if players == 4 else 0, min_value=0, step=5, key=f"m-leaf-{players}")
+    leaf = c2.number_input(t("match.leaf_both") if table == "model" else t("match.leaf"), value=40 if players in (3, 4) else 0, min_value=0, step=5, key=f"m-leaf-{players}")
     base_sims = c3.number_input(t("match.base_model") if table == "model" else t("match.base_orig"), value=300, min_value=1, step=10, disabled=table == "hand")
     seed = c4.number_input(t("match.seed"), value=9191, step=1)
     perm = 24 if players == 4 else 6

@@ -869,5 +869,5 @@ def train_item(paths, players, kind="train_lgbm"):
 
 def match_item(model_name, players):
     """A pipeline match item: the model against plain MCTS (the 對戰驗證 defaults: 300 simulations, 240 games, seed 9191)."""
-    return {"model": model_name, "table": "default", "rival": None, "sims": 300, "leaf": 40 if players == 4 else 0, "bsims": 300,
+    return {"model": model_name, "table": "default", "rival": None, "sims": 300, "leaf": 40 if players in (3, 4) else 0, "bsims": 300,
             "games": 240, "seed": 9191, "threads": 0}

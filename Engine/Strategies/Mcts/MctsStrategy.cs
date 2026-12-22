@@ -16,8 +16,8 @@ namespace PuertoRico.Engine.Strategies.Mcts;
 /// <c>valueModel</c> (default empty = rollouts as above): path of a learned value function (LightGBM text model or MLP JSON, see
 /// <see cref="IValueModel"/> and ml/README.md). With a model the leaf is not rolled out to the end: after <c>leafRollout</c> decisions
 /// of the rollout policy the model estimates every seat's reward; <c>rolloutRounds</c> is then ignored. <c>leafRollout</c> defaults to
-/// <see cref="DefaultLeafRollout"/> with a model and 4 players (4p-v2: +20 points against 0 at about the same cost, docs/strategy-analysis.md 10.10)
-/// and to 0 otherwise (3 players: not measured).
+/// <see cref="DefaultLeafRollout"/> with a model and 3 or 4 players (4p-v2: +20 points against 0 at about the same cost, docs/strategy-analysis.md 10.10; 3p-v3: 68.2% against 28.6%, 10.14)
+/// and to 0 otherwise.
 /// Selection, expansion and back-up are unchanged. Terminal leaves always use the real score.
 /// The tree search sees the full state (opponents' VP chips included) as the architecture notes allow for MCTS.
 /// </summary>
@@ -113,7 +113,7 @@ public sealed class MctsStrategy : IStrategy, IDecisionExplainer, ISearchTracer,
     public void ResolveParameters(int players)
     {
         if (_leafRollout >= 0) return;
-        int fallback = _value != null && players == 4 ? DefaultLeafRollout : 0;
+        int fallback = _value != null && players is 3 or 4 ? DefaultLeafRollout : 0;
         _leafRollout = Math.Max(0, (int)StrategyRegistry.GetDouble(_parameters, "leafRollout", fallback));
     }
 

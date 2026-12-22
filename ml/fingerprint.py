@@ -202,8 +202,8 @@ def resolve_seat(seat, players, legacy=False):
         entry = table[name]
         params = {**entry["params"].get(str(players), {}), **given}
         revisions = {name: entry["revision"]}
-        if name == "mcts" and not legacy and players == 4 and params.get("valueModel") and "leafRollout" not in given:
-            params["leafRollout"] = DEFAULT_LEAF_ROLLOUT  # the engine's default with a value model on 4 players (the table above is resolved without a model)
+        if name == "mcts" and not legacy and players in (3, 4) and params.get("valueModel") and "leafRollout" not in given:
+            params["leafRollout"] = DEFAULT_LEAF_ROLLOUT  # the engine's default with a value model on 3 or 4 players (the table above is resolved without a model)
         if name == "mcts":  # the rollout strategy's code is part of the seat (resolved without parameters, as MCTS creates it)
             rollout = str(params.get("rolloutStrategy", "random"))
             revisions.update(resolve_seat({"strategy": rollout}, players, legacy)["revisions"])
