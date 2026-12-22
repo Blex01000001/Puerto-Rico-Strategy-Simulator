@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Analysis tool, not part of PuertoRico.sln: how often MCTS searches of different sizes pick the same action. See Program.cs. -->
+  <PropertyGroup><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../Engine/Engine.csproj" /></ItemGroup>
+</Project>
