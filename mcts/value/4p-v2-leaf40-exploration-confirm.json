@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "4p-v2-leaf40-exploration-confirm",
+  "players": 4,
+  "games": 960,
+  "seed": 9191,
+  "seatOrder": "balanced",
+  "seats": [
+    {
+      "id": "c0.2",
+      "strategy": "mcts",
+      "params": {
+        "simulations": 300,
+        "valueModel": "ml/models/4p-v2.txt",
+        "leafRollout": 40,
+        "exploration": 0.2
+      }
+    },
+    {
+      "id": "c0.35",
+      "strategy": "mcts",
+      "params": {
+        "simulations": 300,
+        "valueModel": "ml/models/4p-v2.txt",
+        "leafRollout": 40,
+        "exploration": 0.35
+      }
+    },
+    {
+      "id": "c0.7",
+      "strategy": "mcts",
+      "params": {
+        "simulations": 300,
+        "valueModel": "ml/models/4p-v2.txt",
+        "leafRollout": 40,
+        "exploration": 0.7
+      }
+    },
+    {
+      "id": "cheap-engine",
+      "strategy": "cheap-engine",
+      "params": {}
+    }
+  ],
+  "output": {
+    "perGameRecords": false
+  }
+}
