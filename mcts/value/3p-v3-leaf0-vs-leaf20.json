@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "3p-v3-leaf0-vs-leaf20",
+  "players": 3,
+  "games": 480,
+  "seed": 9191,
+  "seatOrder": "balanced",
+  "seats": [
+    { "id": "leaf0", "strategy": "mcts", "params": { "simulations": 300, "valueModel": "ml/models/3p-v3.txt", "leafRollout": 0 } },
+    { "id": "leaf20", "strategy": "mcts", "params": { "simulations": 300, "valueModel": "ml/models/3p-v3.txt", "leafRollout": 20 } },
+    { "id": "cheap-engine", "strategy": "cheap-engine", "params": {} }
+  ],
+  "output": { "perGameRecords": false }
+}
