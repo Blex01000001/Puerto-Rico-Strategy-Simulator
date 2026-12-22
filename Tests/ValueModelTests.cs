@@ -94,7 +94,7 @@ public class ValueModelTests
     }
 
     [Fact]
-    public void LeafRolloutDefaultsTo40OnlyWithAModelAndFourPlayers()
+    public void LeafRolloutDefaultsTo40OnlyWithAModelAndThreeOrFourPlayers()
     {
         double Leaf(int players, bool model, int? given = null)
         {
@@ -106,7 +106,7 @@ public class ValueModelTests
         Assert.Equal(MctsStrategy.DefaultLeafRollout, (int)Leaf(4, model: true));
         Assert.Equal(40, (int)Leaf(4, model: true));
         Assert.Equal(0, Leaf(4, model: false));   // no model: no leaf rollout
-        Assert.Equal(0, Leaf(3, model: true));    // 3 players: not measured, stays 0
+        Assert.Equal(40, (int)Leaf(3, model: true));   // 3 players: 3p-v3 +40 points (analysis 10.16)
         Assert.Equal(0, Leaf(4, model: true, given: 0));    // explicit values always win
         Assert.Equal(20, Leaf(4, model: true, given: 20));
     }

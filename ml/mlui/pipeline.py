@@ -237,12 +237,12 @@ def pl_dialog_buttons(kind, item, problems):
 
 
 def pl_custom_defaults(strategy, players, model_rel):
-    """The parameters (and defaults) the engine would use for this seat; with a value model on 4 players leafRollout defaults to 40."""
+    """The parameters (and defaults) the engine would use for this seat; with a value model on 3 or 4 players leafRollout defaults to 40."""
     d = dict(fingerprint.strategy_table().get(strategy, {}).get("params", {}).get(str(players), {}))
     if strategy == "mcts" and model_rel:
         d["valueModel"] = model_rel
         if "leafRollout" in d:
-            d["leafRollout"] = fingerprint.DEFAULT_LEAF_ROLLOUT if players == 4 else 0
+            d["leafRollout"] = fingerprint.DEFAULT_LEAF_ROLLOUT if players in (3, 4) else 0
     return d
 
 
@@ -583,7 +583,7 @@ def pl_match_dialog(players):
     with c1:
         sims = pl_number(t("pl.match.sims"), "pld-sims", 300, "sims", min_value=1, step=10, help=t("pl.match.sims_help"))
     with c2:
-        leaf = pl_number(t("pl.match.leaf"), "pld-leaf", 40 if players == 4 else 0, f"leaf{players}", min_value=0, step=5)
+        leaf = pl_number(t("pl.match.leaf"), "pld-leaf", 40 if players in (3, 4) else 0, f"leaf{players}", min_value=0, step=5)
     with c3:
         bsims = pl_number(t("match.base_model") if table == "model" else t("match.base_orig"), "pld-bsims", 300, "b", min_value=1, step=10, disabled=table == "hand")
     c1, c2, c3 = st.columns(3)
@@ -610,7 +610,7 @@ def pl_match_standard(rows, players):
     """Adds the standard validation set: `rows` are (model token, table, rival, games); sets that are already there are skipped."""
     have = {tuple(sorted((k, str(v)) for k, v in m.items())) for m in pl_items("m")}
     for model, table, rival, games in rows:
-        item = {"model": model, "table": table, "rival": rival, "sims": 300, "leaf": 40 if players == 4 else 0, "bsims": 300, "games": games,
+        item = {"model": model, "table": table, "rival": rival, "sims": 300, "leaf": 40 if players in (3, 4) else 0, "bsims": 300, "games": games,
                 "seed": 9191, "threads": 0}
         key = tuple(sorted((k, str(v)) for k, v in item.items()))
         if key not in have:

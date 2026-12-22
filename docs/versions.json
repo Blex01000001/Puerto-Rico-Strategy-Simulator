@@ -43,16 +43,26 @@
       "meaning": "給人看的產品版本（SemVer）：新增功能、策略、輸出欄位加次版本，不影響結果的修正加修訂版本；規則版本或策略版本加 1 時至少加次版本。不進任何 hash；追溯用 git commit（結果檔與資料的 engineCommit）。",
       "bump": "新增功能、策略、輸出欄位，或規則版本、策略版本加 1 時更新。",
       "entries": [
-                {
-                  "version": "1.6.0",
-                  "date": "2026-12-18",
-                  "changes": [
-                    "corn-shipper 新增參數 settlerCornOffer（面朝上有玉米種植園時，Settler 職業價值加這個數）；4 人局預設 3、3 人局 0（分析文件 9.5：4 人局勝率 14.3%→17.1%，MCTS 對 corn／premium／build 桌 60.9%→60.4% 沒變弱）。",
-                    "只改預設參數，策略版本與規則版本不加；corn-shipper 的配方 hash 改變，用到 corn-shipper 的 4 人局資料（4p-hand-a/b/c 等）要重新產生。"
-                  ],
-                  "commit": ""
-                },
-                {
+        {
+          "version": "1.7.0",
+          "date": "2026-12-22",
+          "changes": [
+            "mcts 帶估值模型時，3 人局的 leafRollout 預設也改成 40（以前只有 4 人局；3p-v3 同桌 leafRollout 40 對 0 為 68.2% 對 28.6%，對原版 MCTS 53.5%→74.8%、對手寫 55.8%→81.5%，分析文件 10.16）。",
+            "只改預設參數，策略版本與規則版本不加；3 人局帶模型的 mcts 配方 hash 改變。",
+            "新增 3 人局正式模型 3p-v4（規則版本 2 的手寫＋隨機資料，加兩輪 leafRollout 40 自我對戰；其餘 3p 模型為規則版本 1 的舊版）。"
+          ],
+          "commit": ""
+        },
+        {
+          "version": "1.6.0",
+          "date": "2026-12-18",
+          "changes": [
+            "corn-shipper 新增參數 settlerCornOffer（面朝上有玉米種植園時，Settler 職業價值加這個數）；4 人局預設 3、3 人局 0（分析文件 9.5：4 人局勝率 14.3%→17.1%，MCTS 對 corn／premium／build 桌 60.9%→60.4% 沒變弱）。",
+            "只改預設參數，策略版本與規則版本不加；corn-shipper 的配方 hash 改變，用到 corn-shipper 的 4 人局資料（4p-hand-a/b/c 等）要重新產生。"
+          ],
+          "commit": ""
+        },
+        {
           "version": "1.5.0",
           "date": "2026-12-04",
           "changes": [
