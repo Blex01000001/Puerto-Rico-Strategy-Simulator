@@ -16,7 +16,7 @@ namespace PuertoRico.Engine.Strategies.Mcts;
 /// <c>valueModel</c> (default empty = rollouts as above): path of a learned value function (LightGBM text model or MLP JSON, see
 /// <see cref="IValueModel"/> and ml/README.md). With a model the leaf is not rolled out to the end: after <c>leafRollout</c> decisions
 /// of the rollout policy the model estimates every seat's reward; <c>rolloutRounds</c> is then ignored. <c>leafRollout</c> defaults to
-/// <see cref="DefaultLeafRollout"/> with a model and 3 or 4 players (4p-v2: +20 points against 0 at about the same cost, docs/strategy-analysis.md 10.10; 3p-v3: 68.2% against 28.6%, 10.14)
+/// <see cref="DefaultLeafRollout"/> with a model and 3 or 4 players (4p-v2: +20 points against 0 at about the same cost, docs/strategy-analysis.md 10.10; 3p-v3: 68.2% against 28.6%, 10.16)
 /// and to 0 otherwise.
 /// Selection, expansion and back-up are unchanged. Terminal leaves always use the real score.
 /// The tree search sees the full state (opponents' VP chips included) as the architecture notes allow for MCTS.
