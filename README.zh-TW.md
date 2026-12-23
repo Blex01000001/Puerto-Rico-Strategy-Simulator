@@ -41,7 +41,7 @@
 5. **全鏈路雜湊追蹤（Artifact Hashing）**：所有資料集、訓練模型與對戰報表皆具備完整的內容雜湊值（涵蓋規則版本、策略版本、完整超參數與隨機種子），確保實驗版本可精準比對並自動識別過期產物。
 
 ## 目前機器學習策略的模型概況
-以下實驗數據皆針對 **4 人局**，每個模型均採用完全相同的基準測試配置與座位平衡（Seat-Balanced）進行評估：
+除非另有標明 3 人局，以下實驗數據皆針對 **4 人局**，每個模型均採用完全相同的基準測試配置與座位平衡（Seat-Balanced）進行評估：
 
 * **對原版 MCTS**：模型版 MCTS（300 次模擬）對戰原版 MCTS（300 次模擬，8 回合截斷隨機模擬），同桌配置手寫策略 `cheap-engine`、`build-first`；共計 **240 局**（4 人局隨機期望基準為 25%）。
 * **對手寫策略**：同桌配置 `corn-shipper`、`corn-to-premium`、`build-first`，共計 **408 局**；作為基準對照，原版 MCTS 在此對局組合下的勝率為 **84.9%**（對調參後的對手為 62.5%，見下方重測）。
@@ -83,7 +83,7 @@
 | 原版 MCTS（300 次） | — | 62.5% ± 4.7% |
 | `4p-v3` 對 `4p-v2` 同桌 | 48.3% 對 42.7% | — |
 
-圖由 `docs/img/make_model_winrates.py` 依結果檔（`mcts/value/*.json`、`mcts/4p-mcts300-default-vs-hand.json`）的數字畫出；菱形是上表的先前數字。
+4 人局的圖由 `docs/img/make_model_winrates.py`（3 人局的由 `make_model_winrates_3p.py`） 依結果檔（`mcts/value/*.json`、`mcts/4p-mcts300-default-vs-hand.json`）的數字畫出；菱形是上表的先前數字。
 
 ### 實驗關鍵發現與後續方向
 
@@ -123,7 +123,22 @@
 | `corn-monopoly-tiles`、`corn-monopoly-hoard` | 壟斷派的兩個變體（只搶種植園／只囤貨），用來拆開兩種搗亂手段（分析文件 7.4） |
 | `random`、`guided-random` | 隨機基準／按動作種類加權的隨機 |
 
-另外，`mcts` 是 UCT 樹搜尋（只用模擬次數，不用時間），可搭配上面的估值模型使用（`valueModel` 參數）。4 人局帶模型時，葉節點先用隨機 rollout 往下打 `leafRollout` 個決策再交給模型估值，預設 40（成本幾乎不變，同桌對打比 0 強 20 個百分點，見 `docs/strategy-analysis.md` 10.10）；模型表格裡的勝率是 `leafRollout` 0 的數字。
+### 3 人局模型
+
+做法相同，座位改為 3 個（隨機期望 33.3%），balanced，每欄 **240 局**、300 次模擬。「對原版 MCTS」同桌是原版 MCTS（300 次）與 `cheap-engine`（種子 9191）；「對手寫策略」同桌是 `corn-shipper` 與 `build-first`（種子 5252）。`3p-v3` 與原版 MCTS 的參考數字是規則版本 1 量的；`3p-v4` 用規則版本 2 的資料訓練（手寫與隨機對局，加兩輪 `leafRollout` 40 的自我對戰）。細節見 `docs/strategy-analysis.md` 第 10.16 節。
+
+![3 人局模型：模型版 MCTS 對原版 MCTS 與對手寫策略的勝率](docs/img/model-winrates-3p.png)
+
+| 模型 | 對原版 MCTS | 對手寫策略 |
+| :--- | :--- | :--- |
+| `3p-v3`（`leafRollout` 0） | 53.5% ± 6.3% | 55.8% ± 6.3% |
+| `3p-v3`＋`leafRollout` 40 | 74.8% ± 5.5% | 81.5% ± 4.9% |
+| `3p-v4`＋`leafRollout` 40（3 人局建議設定） | **80.2% ± 5.0%** | **82.9% ± 4.8%** |
+| 原版 MCTS（300 次） | — | 67.5% ± 5.9% |
+| `3p-v3`：`leafRollout` 40 對 0 同桌（480 局） | 68.2% 對 28.6% | — |
+| `3p-v4` 對 `3p-v3`，都用 `leafRollout` 40（480 局） | 52.0% 對 46.6%（不顯著） | — |
+
+另外，`mcts` 是 UCT 樹搜尋（只用模擬次數，不用時間），可搭配上面的估值模型使用（`valueModel` 參數）。3 或 4 人局帶模型時，葉節點先用隨機 rollout 往下打 `leafRollout` 個決策再交給模型估值，預設 40（成本幾乎不變，4 人局同桌對打比 0 強 20 個百分點，見 `docs/strategy-analysis.md` 10.10；3 人局約強 40 個百分點，見 10.16）；前面 4 人局模型表格裡的勝率是 `leafRollout` 0 的數字。
 
 ## 快速開始
 

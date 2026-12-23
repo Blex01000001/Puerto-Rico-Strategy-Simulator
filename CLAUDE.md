@@ -18,7 +18,7 @@
 ## 地圖
 | 路徑 | 用途 |
 |---|---|
-| `README.md` | 給第一次看的人：目的與可重現性、MCTS＋GBDT／MLP 架構、訓練流程、模型概況（數字來自 `docs/models.md`／分析文件第 10 節，更新時同步；手寫策略的 4 人局數字是規則版本 2，模型是規則版本 1 的資料訓練、在規則版本 2 重測）、手寫策略、快速開始。`README.md` 是英文版、`README.zh-TW.md` 是中文版，兩份內容要同步改；README 的圖在 `docs/img/`（`make_model_winrates.py`、`make_readme_charts.py` 從數字畫 PNG，數字改了要重畫） |
+| `README.md` | 給第一次看的人：目的與可重現性、MCTS＋GBDT／MLP 架構、訓練流程、模型概況（數字來自 `docs/models.md`／分析文件第 10 節，更新時同步；手寫策略的 4 人局數字是規則版本 2，模型是規則版本 1 的資料訓練、在規則版本 2 重測）、手寫策略、快速開始。`README.md` 是英文版、`README.zh-TW.md` 是中文版，兩份內容要同步改；README 的圖在 `docs/img/`（`make_model_winrates.py`、`make_model_winrates_3p.py`、`make_readme_charts.py` 從數字畫 PNG，數字改了要重畫） |
 | `docs/TODO.md` | 待辦、已知問題、想法（目前狀態） |
 | `docs/strategy-analysis.md` | 策略分析與結論（第 0 節座位偏差、1～2 對戰、3～4 調參、5 MCTS、7 Wharf／壟斷、8 同分、9 陪練、10 學習型價值函數，10.4 資料局數與模型大小） |
 | `docs/versions.json` | 版本控管清單：規則版本、引擎版本、特徵版本、資料格式版本與每個策略的策略版本，各自的版本號、commit 與每個版本的修改內容（兩個 UI 的「版本控管」頁讀它；規則見下面「版本與 hash」） |
