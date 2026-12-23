@@ -41,7 +41,7 @@ An end-to-end loop of data generation, training and match evaluation. Every step
 5. **Artifact hashing**: every dataset, model and match report has a content hash covering the rules version, strategy versions, all hyper-parameters and seeds, so experiment versions can be compared exactly and stale artifacts are recognised automatically.
 
 ## Current machine-learning models
-All numbers are for the **4-player game**. Every model is evaluated with exactly the same benchmark setup and a seat-balanced layout:
+Unless a section says 3-player, all numbers are for the **4-player game**. Every model is evaluated with exactly the same benchmark setup and a seat-balanced layout:
 
 * **Against plain MCTS**: model-guided MCTS (300 simulations) against plain MCTS (300 simulations, rollouts cut at 8 rounds), with the hand-written `cheap-engine` and `build-first` at the same table; **240 games** in total (random expectation in a 4-player game is 25%).
 * **Against hand-written strategies**: `corn-shipper`, `corn-to-premium` and `build-first` at the same table, **408 games** in total; for reference, plain MCTS wins **84.9%** in this setup (62.5% against the tuned opponents, see the re-test below).
@@ -123,7 +123,20 @@ This is why every comparison uses random or seat-balanced seating, never a fixed
 | `corn-monopoly-tiles`, `corn-monopoly-hoard` | Two variants of the monopoly style (only grab plantations / only hoard goods) that separate the two ways of spoiling (analysis 7.4) |
 | `random`, `guided-random` | Random baseline / random weighted by action type |
 
-In addition, `mcts` is a UCT tree search (simulation count only, no time limit) that can use the value models above (the `valueModel` parameter). With a model on 4 players the leaf is first played on for `leafRollout` decisions of a random rollout before the model values it; the default is 40 (at about the same cost it beat 0 by 20 points head to head, `docs/strategy-analysis.md` 10.10). The win rates in the model tables are for `leafRollout` 0.
+### 3-player models
+
+Same method with three seats (random expectation 33.3%), balanced, **240 games** per column, 300 simulations. "vs plain MCTS": plain MCTS (300 simulations) and `cheap-engine` at the table (seed 9191); "vs hand-written": `corn-shipper` and `build-first` (seed 5252). `3p-v3` and the plain MCTS reference come from rules version 1; `3p-v4` was trained on rules version 2 data (hand-written and random games plus two self-play rounds, `leafRollout` 40). Details: `docs/strategy-analysis.md` section 10.16.
+
+| Model | vs plain MCTS | vs hand-written |
+| :--- | :--- | :--- |
+| `3p-v3` (`leafRollout` 0) | 53.5% ± 6.3% | 55.8% ± 6.3% |
+| `3p-v3` + `leafRollout` 40 | 74.8% ± 5.5% | 81.5% ± 4.9% |
+| `3p-v4` + `leafRollout` 40 (the recommended 3-player setting) | **80.2% ± 5.0%** | **82.9% ± 4.8%** |
+| Plain MCTS (300 sims) | — | 67.5% ± 5.9% |
+| `3p-v3`: `leafRollout` 40 vs 0, same table (480 games) | 68.2% vs 28.6% | — |
+| `3p-v4` vs `3p-v3`, both `leafRollout` 40 (480 games) | 52.0% vs 46.6% (not significant) | — |
+
+In addition, `mcts` is a UCT tree search (simulation count only, no time limit) that can use the value models above (the `valueModel` parameter). With a model on 3 or 4 players the leaf is first played on for `leafRollout` decisions of a random rollout before the model values it; the default is 40 (at about the same cost it beat 0 by 20 points head to head in 4-player, `docs/strategy-analysis.md` 10.10, and by about 40 points in 3-player, 10.16). The 4-player win rates in the first model tables are for `leafRollout` 0.
 
 ## Quick start
 
