@@ -83,7 +83,7 @@
 | 原版 MCTS（300 次） | — | 62.5% ± 4.7% |
 | `4p-v3` 對 `4p-v2` 同桌 | 48.3% 對 42.7% | — |
 
-圖由 `docs/img/make_model_winrates.py` 依結果檔（`mcts/value/*.json`、`mcts/4p-mcts300-default-vs-hand.json`）的數字畫出；菱形是上表的先前數字。
+4 人局的圖由 `docs/img/make_model_winrates.py`（3 人局的由 `make_model_winrates_3p.py`） 依結果檔（`mcts/value/*.json`、`mcts/4p-mcts300-default-vs-hand.json`）的數字畫出；菱形是上表的先前數字。
 
 ### 實驗關鍵發現與後續方向
 
@@ -126,6 +126,8 @@
 ### 3 人局模型
 
 做法相同，座位改為 3 個（隨機期望 33.3%），balanced，每欄 **240 局**、300 次模擬。「對原版 MCTS」同桌是原版 MCTS（300 次）與 `cheap-engine`（種子 9191）；「對手寫策略」同桌是 `corn-shipper` 與 `build-first`（種子 5252）。`3p-v3` 與原版 MCTS 的參考數字是規則版本 1 量的；`3p-v4` 用規則版本 2 的資料訓練（手寫與隨機對局，加兩輪 `leafRollout` 40 的自我對戰）。細節見 `docs/strategy-analysis.md` 第 10.16 節。
+
+![3 人局模型：模型版 MCTS 對原版 MCTS 與對手寫策略的勝率](docs/img/model-winrates-3p.png)
 
 | 模型 | 對原版 MCTS | 對手寫策略 |
 | :--- | :--- | :--- |

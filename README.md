@@ -83,7 +83,7 @@ The hand-written strategies' weight on the coins lying on role cards was tuned w
 | Plain MCTS (300 sims) | — | 62.5% ± 4.7% |
 | `4p-v3` vs `4p-v2` head to head | 48.3% vs 42.7% | — |
 
-The chart is drawn by `docs/img/make_model_winrates.py` from the result files (`mcts/value/*.json` and `mcts/4p-mcts300-default-vs-hand.json`); the diamonds are the earlier numbers from the table above.
+The 4-player chart is drawn by `docs/img/make_model_winrates.py` (the 3-player one by `make_model_winrates_3p.py`) from the result files (`mcts/value/*.json` and `mcts/4p-mcts300-default-vs-hand.json`); the diamonds are the earlier numbers from the table above.
 
 ### Key findings and next steps
 
@@ -126,6 +126,8 @@ This is why every comparison uses random or seat-balanced seating, never a fixed
 ### 3-player models
 
 Same method with three seats (random expectation 33.3%), balanced, **240 games** per column, 300 simulations. "vs plain MCTS": plain MCTS (300 simulations) and `cheap-engine` at the table (seed 9191); "vs hand-written": `corn-shipper` and `build-first` (seed 5252). `3p-v3` and the plain MCTS reference come from rules version 1; `3p-v4` was trained on rules version 2 data (hand-written and random games plus two self-play rounds, `leafRollout` 40). Details: `docs/strategy-analysis.md` section 10.16.
+
+![3-player models: win rate of model-guided MCTS against plain MCTS and against the hand-written strategies](docs/img/model-winrates-3p.png)
 
 | Model | vs plain MCTS | vs hand-written |
 | :--- | :--- | :--- |
